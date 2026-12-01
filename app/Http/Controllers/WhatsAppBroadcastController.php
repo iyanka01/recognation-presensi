@@ -77,6 +77,14 @@ class WhatsAppBroadcastController extends Controller
     }
 
     /**
+     * Wrapper kompatibilitas untuk membangun format teks pesan WhatsApp
+     */
+    public function buildWhatsAppMessage(array $data, string $customNote = ''): string
+    {
+        return $this->broadcastService->buildWhatsAppMessage($data, $customNote);
+    }
+
+    /**
      * Eksekusi pengiriman pesan WhatsApp ke penerima terpilih
      */
     public function send(Request $request, WhatsAppService $wa)

@@ -370,4 +370,36 @@ class AdminFeaturesRegressionTest extends TestCase
             $this->delete("/backup/delete/{$latest}")->assertRedirect('/backup');
         }
     }
+
+    public function test_all_admin_pages_and_whatsapp_broadcast_render_cleanly(): void
+    {
+        $this->actingAs($this->admin, 'web');
+
+        $this->get('/pengaturan-akun')->assertRedirect(route('pengaturan-lembaga.index'));
+
+        $routes = [
+            '/dashboard',
+            '/izin',
+            '/laporan',
+            '/laporan/print',
+            '/rekap-jam-guru',
+            '/rekap-jam-guru/print',
+            '/whatsapp-broadcast',
+            '/whatsapp-broadcast/preview',
+            '/cetak-kartu',
+            '/scan',
+            '/presensi',
+            '/jadwal',
+            '/kegiatan-khusus',
+            '/laporan-kegiatan',
+            '/monitoring-kbm',
+            '/rekap-mapel',
+            '/rekap-mapel/print',
+        ];
+
+        foreach ($routes as $uri) {
+            $res = $this->get($uri);
+            $this->assertEquals(200, $res->status(), "Route {$uri} returned {$res->status()} instead of 200");
+        }
+    }
 }

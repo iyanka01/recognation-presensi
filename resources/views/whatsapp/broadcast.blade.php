@@ -617,7 +617,7 @@ function whatsappBroadcast() {
         tanggal: '{{ $tanggal }}',
         kelasId: '{{ $kelasId }}',
         customNote: '',
-        messageContent: `{!! addslashes(app(\App\Http\Controllers\WhatsAppBroadcastController::class)->buildWhatsAppMessage($reportData)) !!}`,
+        messageContent: @json(app(\App\Services\WhatsAppBroadcast\WhatsAppBroadcastService::class)->buildWhatsAppMessage($reportData)),
         stats: {
             total: {{ $reportData['stats']['total'] }},
             hadir: {{ $reportData['stats']['hadir'] }},
