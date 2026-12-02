@@ -92,7 +92,7 @@
                 <td style="border: none; padding: 2px 0;">: {{ $kelasStr }}</td>
             </tr>
             @endif
-            @if(($tipe == 'guru' || $tipe == 'staff') && !empty($jabatan_filter))
+            @if($tipe !== 'siswa' && !empty($jabatan_filter))
             <tr style="border: none;">
                 <td style="border: none; padding: 2px 0; width: 120px; font-weight: bold;">Jabatan</td>
                 <td style="border: none; padding: 2px 0;">: {{ $jabatan_filter }}</td>
@@ -156,7 +156,7 @@
                 <td class="center">{{ $idx + 1 }}</td>
                 <td>
                     {{ $row['user']->nama_lengkap }}
-                    @if(($tipe == 'guru' || $tipe == 'staff') && !empty($row['user']->jabatan))
+                    @if($tipe !== 'siswa' && !empty($row['user']->jabatan))
                     <div style="font-size: 10px; color: #555;">{{ $row['user']->jabatan }}</div>
                     @endif
                 </td>

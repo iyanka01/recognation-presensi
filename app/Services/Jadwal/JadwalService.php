@@ -7,6 +7,7 @@ use App\Models\Guru;
 use App\Models\JadwalPelajaran;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -20,6 +21,7 @@ class JadwalService
     public function getIndexData(?string $departemenId, ?string $kelasId, ?string $hari): array
     {
         $departemens = Departemen::orderBy('nama_departemen')->get();
+        $departemenId = DepartemenScopeService::resolveDepartemenId($departemenId);
 
         if (!$departemenId && $departemens->isNotEmpty()) {
             $departemenId = $departemens->first()->id;

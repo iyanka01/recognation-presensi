@@ -14,7 +14,7 @@ class PresensiScheduleService
      */
     public function cekHariLibur(string $tanggal): ?HariLibur
     {
-        return HariLibur::where('tanggal', $tanggal)->first();
+        return HariLibur::isHoliday($tanggal);
     }
 
     /**
@@ -40,7 +40,7 @@ class PresensiScheduleService
                     ->first();
             }
 
-            return $pengaturan;
+            return $pengaturan ?? PengaturanJam::where('tipe', 'guru')->where('hari', $hari)->first();
         }
 
         $departemenId = $user->departemen_id ?? null;

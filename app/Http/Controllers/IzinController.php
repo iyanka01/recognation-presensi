@@ -3,9 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Izin\StoreAdminIzinRequest;
-use App\Models\Guru;
-use App\Models\Presensi;
-use App\Models\Siswa;
 use App\Services\Izin\IzinService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -19,17 +16,10 @@ class IzinController extends Controller
         $this->izinService = $izinService;
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $siswas = Siswa::with('kelas')->orderBy('nama_lengkap')->get();
-        $gurus = Guru::orderBy('nama_lengkap')->get();
-
-        $izins = Presensi::whereIn('status', ['Izin', 'Sakit', 'Alpa', 'Dinas Luar', 'Cuti', 'Dispensasi'])
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        return view('izin.index', compact('siswas', 'gurus', 'izins'));
+        $tanggal = $request->input('tanggal', Carbon::today()->toDateString());
+        return view('izin.index', $this->izinService->getAdminData($tanggal));
     }
 
     public function store(StoreAdminIzinRequest $request)
@@ -42,6 +32,7 @@ class IzinController extends Controller
 
         $userType = $parts[0];
         $userId = $parts[1];
+        $this->izinService->ensureAdminTarget($userType, $userId);
 
         $mulai = Carbon::parse($validated['tanggal_mulai']);
         $selesai = Carbon::parse($validated['tanggal_selesai']);
@@ -66,7 +57,7 @@ class IzinController extends Controller
 
     public function approve($id)
     {
-        $izin = Presensi::findOrFail($id);
+        $izin = $this->izinService->findAdminIzin($id);
         $this->izinService->approve($izin);
 
         return redirect()->route('izin.index')->with('success', 'Pengajuan izin berhasil DISETUJUI.');
@@ -74,7 +65,7 @@ class IzinController extends Controller
 
     public function reject(Request $request, $id)
     {
-        $izin = Presensi::findOrFail($id);
+        $izin = $this->izinService->findAdminIzin($id);
         $this->izinService->reject($izin, $request->input('catatan_approval'));
 
         return redirect()->route('izin.index')->with('success', 'Pengajuan izin berhasil DITOLAK.');
@@ -82,7 +73,7 @@ class IzinController extends Controller
 
     public function destroy($id)
     {
-        $izin = Presensi::findOrFail($id);
+        $izin = $this->izinService->findAdminIzin($id);
         $this->izinService->delete($izin);
 
         return redirect()->route('izin.index')->with('success', 'Data perizinan berhasil dihapus.');

@@ -49,11 +49,28 @@ class AdminFeaturesRegressionTest extends TestCase
             'nama_departemen' => 'SMK Mayantara',
             'tingkatan' => 'SMK',
             'status' => 'Aktif',
+            'latitude' => 0,
+            'longitude' => 106.816666,
+            'radius_meter' => 150,
         ]);
         $response->assertRedirect('/departemen');
         $this->assertDatabaseHas('departemen', ['kode_departemen' => 'SMK']);
 
         $dept = Departemen::where('kode_departemen', 'SMK')->first();
+        $this->assertTrue($dept->hasCustomLocation());
+        $this->assertDatabaseHas('departemen', ['id' => $dept->id, 'radius_meter' => 150]);
+        $this->get('/departemen?pengaturan=gps')
+            ->assertOk()
+            ->assertSee('Pengaturan GPS Cabang')
+            ->assertSee('Atur GPS');
+
+        $this->putJson("/departemen/{$dept->id}", [
+            'kode_departemen' => 'SMK',
+            'nama_departemen' => 'SMK Mayantara',
+            'tingkatan' => 'SMK',
+            'status' => 'Aktif',
+            'latitude' => -6.2,
+        ])->assertUnprocessable()->assertJsonValidationErrors('longitude');
 
         // 3. Update
         $this->put("/departemen/{$dept->id}", [
@@ -61,8 +78,12 @@ class AdminFeaturesRegressionTest extends TestCase
             'nama_departemen' => 'SMK Mayantara Unggul',
             'tingkatan' => 'SMK',
             'status' => 'Aktif',
+            'latitude' => '',
+            'longitude' => '',
+            'radius_meter' => '',
         ])->assertRedirect('/departemen');
         $this->assertDatabaseHas('departemen', ['nama_departemen' => 'SMK Mayantara Unggul']);
+        $this->assertFalse($dept->refresh()->hasCustomLocation());
 
         // 4. Destroy
         $this->delete("/departemen/{$dept->id}")->assertRedirect('/departemen');

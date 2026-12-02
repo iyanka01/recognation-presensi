@@ -8,6 +8,9 @@
 
 @section('content')
 <div class="space-y-4 pb-6">
+    <a href="{{ route('absensi-mapel.index', ['mode' => 'ponpes']) }}" class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">
+        <i class="ti ti-calendar-event" aria-hidden="true"></i> Jadwal &amp; Absen Ponpes
+    </a>
 
     {{-- ======== TAB PILIHAN HARI MINGGUAN (PERSIS GAYA ATAS GAMBAR REFERENSI) ======== --}}
     <div class="bg-white rounded-2xl p-2 border border-slate-200/90 shadow-sm overflow-x-auto no-scrollbar">

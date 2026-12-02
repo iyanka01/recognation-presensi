@@ -175,6 +175,14 @@
                 <span class="text-[11px] font-bold text-slate-800 mt-2 leading-tight">Jadwal</span>
             </a>
 
+            {{-- Jadwal Ponpes --}}
+            <a href="{{ route('absensi-mapel.index', ['mode' => 'ponpes']) }}" class="flex flex-col items-center justify-start group">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-emerald-50 group-hover:bg-emerald-100 border border-emerald-100 text-emerald-700 flex items-center justify-center shadow-sm p-3">
+                    <i class="ti ti-calendar-event text-2xl" aria-hidden="true"></i>
+                </div>
+                <span class="text-[11px] font-bold text-slate-800 mt-2 leading-tight">Jadwal Ponpes</span>
+            </a>
+
             {{-- 3. Scan Wajah --}}
             <a href="{{ route('guru.face-scan') }}" class="flex flex-col items-center justify-start group">
                 <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-cyan-50 group-hover:bg-cyan-100 border border-cyan-100 flex items-center justify-center transition-all duration-200 group-hover:scale-105 shadow-sm p-3">
@@ -533,6 +541,18 @@
 </div>
 @endif
 
+<dialog id="early-checkout" aria-labelledby="early-checkout-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl p-5 shadow-xl backdrop:bg-slate-900/60">
+    <form method="dialog" class="space-y-4">
+        <h2 id="early-checkout-title" class="text-lg font-bold">Pulang Lebih Awal</h2>
+        <p id="early-checkout-time" class="text-sm text-slate-600"></p>
+        <label class="block text-sm font-semibold" for="early-checkout-reason">Alasan pulang lebih awal</label>
+        <textarea id="early-checkout-reason" class="w-full rounded-lg border border-slate-300 p-2" required maxlength="500" autofocus></textarea>
+        <div class="flex justify-end gap-2">
+            <button type="submit" value="batal" formnovalidate class="rounded-lg px-4 py-2">Batal</button>
+            <button type="submit" value="simpan" class="rounded-lg bg-teal-700 px-4 py-2 text-white">Konfirmasi Pulang</button>
+        </div>
+    </form>
+</dialog>
 @endsection
 
 @push('scripts')
@@ -933,7 +953,19 @@ async function startDetectLoop() {
 }
 
 // ===== PROSES ABSENSI =====
-async function doAbsen() {
+function mintaAlasanPulangAwal(message) {
+    const dialog = document.getElementById('early-checkout');
+    const alasan = document.getElementById('early-checkout-reason');
+    document.getElementById('early-checkout-time').textContent = message;
+    alasan.value = '';
+    dialog.returnValue = '';
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'simpan' ? alasan.value.trim() : ''), { once: true });
+        dialog.showModal();
+    });
+}
+
+async function doAbsen(alasanPulangAwal = null) {
     if (isProcessing) return;
     isProcessing = true;
 
@@ -965,7 +997,8 @@ async function doAbsen() {
             body: JSON.stringify({
                 tipe: currentTipe,
                 latitude: lat,
-                longitude: lng
+                longitude: lng,
+                alasan_pulang_awal: alasanPulangAwal
             })
         });
 
@@ -974,6 +1007,17 @@ async function doAbsen() {
             data = await res.json();
         } catch(jsonErr) {
             data = { success: false, message: 'Server merespons status ' + res.status + ' (' + res.statusText + ')' };
+        }
+
+        if (data.perlu_alasan_pulang_awal) {
+            const alasan = await mintaAlasanPulangAwal(data.message);
+            if (alasan) {
+                isProcessing = false;
+                await doAbsen(alasan);
+            } else {
+                closeCamera();
+            }
+            return;
         }
 
         if (data.success) {

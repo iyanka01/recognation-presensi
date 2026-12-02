@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Guru\StoreGuruRequest;
 use App\Http\Requests\Guru\UpdateGuruRequest;
 use App\Models\Guru;
+use App\Services\Security\DepartemenScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +16,11 @@ class GuruController extends Controller
 
     public function index()
     {
-        $guru = Guru::latest()->get();
+        $scopedDepId = DepartemenScopeService::currentDepartemenId();
+        $guru = DepartemenScopeService::applyGuruDepartemenFilter(
+            Guru::latest(),
+            $scopedDepId
+        )->get();
         return view('guru.index', compact('guru'));
     }
 
@@ -25,17 +30,26 @@ class GuruController extends Controller
             ->orderBy('urutan', 'asc')
             ->orderBy('nama_jabatan', 'asc')
             ->get();
-        return view('guru.create', compact('jabatans'));
+        $departemens = \App\Models\Departemen::where('status', 'Aktif')->orderBy('nama_departemen')->get();
+        return view('guru.create', compact('jabatans', 'departemens'));
     }
 
     public function store(StoreGuruRequest $request)
     {
         $validated = $request->validated();
+        $validated['departemen_id'] = DepartemenScopeService::resolveDepartemenId($validated['departemen_id'] ?? null);
 
         if ($request->hasFile('foto_guru')) {
             $fotoPath = $request->file('foto_guru')->store('foto_guru', 'public');
             $validated['foto_guru'] = $fotoPath;
         }
+
+        $departemenIds = $validated['departemen_ids'] ?? (!empty($validated['departemen_id']) ? [$validated['departemen_id']] : []);
+        unset($validated['departemen_ids']);
+        if (DepartemenScopeService::currentDepartemenId()) {
+            $departemenIds = [DepartemenScopeService::currentDepartemenId()];
+        }
+        $validated['departemen_id'] = $departemenIds[0] ?? null;
 
         // Auto-generate akun login guru (username = NIP, password custom atau default)
         if (!empty($validated['nip'])) {
@@ -44,7 +58,8 @@ class GuruController extends Controller
             $validated['password'] = Hash::make($passwordRaw);
         }
 
-        Guru::create($validated);
+        $guru = Guru::create($validated);
+        $guru->departemens()->sync($departemenIds);
 
         return redirect()->route('guru.index')->with('success', 'Data guru berhasil ditambahkan!');
     }
@@ -55,12 +70,16 @@ class GuruController extends Controller
             ->orderBy('urutan', 'asc')
             ->orderBy('nama_jabatan', 'asc')
             ->get();
-        return view('guru.edit', compact('guru', 'jabatans'));
+        $departemens = \App\Models\Departemen::where('status', 'Aktif')->orderBy('nama_departemen')->get();
+        return view('guru.edit', compact('guru', 'jabatans', 'departemens'));
     }
 
     public function update(UpdateGuruRequest $request, Guru $guru)
     {
         $validated = $request->validated();
+        if (DepartemenScopeService::currentDepartemenId()) {
+            $validated['departemen_id'] = DepartemenScopeService::currentDepartemenId();
+        }
 
         if ($request->hasFile('foto_guru')) {
             if ($guru->foto_guru) {
@@ -85,7 +104,15 @@ class GuruController extends Controller
             $validated['password'] = null;
         }
 
+        $departemenIds = $validated['departemen_ids'] ?? (!empty($validated['departemen_id']) ? [$validated['departemen_id']] : []);
+        unset($validated['departemen_ids']);
+        if (DepartemenScopeService::currentDepartemenId()) {
+            $departemenIds = [DepartemenScopeService::currentDepartemenId()];
+        }
+        $validated['departemen_id'] = $departemenIds[0] ?? null;
+
         $guru->update($validated);
+        $guru->departemens()->sync($departemenIds);
 
         return redirect()->route('guru.index')->with('success', 'Data guru berhasil diperbarui!');
     }

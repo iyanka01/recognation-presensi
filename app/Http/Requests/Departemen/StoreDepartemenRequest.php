@@ -23,6 +23,9 @@ class StoreDepartemenRequest extends FormRequest
             'alamat'             => ['nullable', 'string'],
             'no_telp'            => ['nullable', 'string', 'max:50'],
             'keterangan'         => ['nullable', 'string'],
+            'latitude'           => ['required_with:longitude,radius_meter', 'nullable', 'numeric', 'between:-90,90'],
+            'longitude'          => ['required_with:latitude,radius_meter', 'nullable', 'numeric', 'between:-180,180'],
+            'radius_meter'       => ['nullable', 'integer', 'min:10', 'max:10000'],
         ];
     }
 }

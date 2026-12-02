@@ -3,15 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalPelajaran;
-use App\Models\PengaturanJam;
 use App\Models\PengaturanLembaga;
 use App\Models\Presensi;
 use App\Models\PresensiMapel;
+use App\Services\Presensi\PresensiScheduleService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class GuruDashboardController extends Controller
 {
+    public function __construct(private PresensiScheduleService $scheduleService) {}
+
     public function index()
     {
         $guru = Auth::guard('guru')->user();
@@ -69,9 +71,7 @@ class GuruDashboardController extends Controller
             ->first();
 
         // Pengaturan jam sekolah guru hari ini (dengan fallback jika hari belum diatur)
-        $pengaturanJam = PengaturanJam::where('tipe', 'guru')
-            ->where('hari', $hariIni)
-            ->first() ?: PengaturanJam::where('tipe', 'guru')->first();
+        $pengaturanJam = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni);
 
         // Pengumuman aktif terbaru untuk guru
         $pengumumanTerbaru = \App\Models\Pengumuman::where('is_aktif', true)

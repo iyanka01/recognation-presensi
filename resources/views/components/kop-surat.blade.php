@@ -49,8 +49,8 @@
             $cfg = $pengaturan ?? $lembaga ?? null;
         @endphp
         @if($cfg && $cfg->logo)
-            <img src="{{ Storage::url($cfg->logo) }}" alt="Logo Yayasan / Dinas" class="kop-logo">
-        @else
+            <img src="{{ asset('storage/'.$cfg->logo) }}" alt="Logo Yayasan / Dinas" class="kop-logo">
+        @elseif($tampilkanPlaceholderKop ?? true)
             <div class="kop-logo" style="border: 1px dashed #cbd5e1; border-radius: 8px;"></div>
         @endif
     </div>
@@ -58,11 +58,13 @@
     {{-- Text Kop Surat --}}
     <div class="kop-text">
         @php
-            $namaUnitSekolah = isset($activeDepartemen) && $activeDepartemen ? $activeDepartemen->nama_departemen : ($cfg->nama_lembaga ?? 'SMK LENTERA');
+            $namaYayasan = $activeDepartemen->yayasan_kop ?? $cfg->nama_yayasan ?? null;
+            $websiteKop = $activeDepartemen->website_kop ?? $cfg->website ?? null;
+            $namaUnitSekolah = isset($activeDepartemen) && $activeDepartemen ? ($activeDepartemen->nama_kop ?? $activeDepartemen->nama_departemen) : ($cfg->nama_lembaga ?? 'SMK LENTERA');
         @endphp
-        @if($cfg && $cfg->nama_yayasan)
-            <h2>{{ $cfg->nama_yayasan }}</h2>
-        @else
+        @if($namaYayasan)
+            <h2>{{ $namaYayasan }}</h2>
+        @elseif($tampilkanPlaceholderKop ?? true)
             <h2>YAYASAN PENDIDIKAN</h2>
         @endif
 
@@ -82,8 +84,8 @@
             @elseif($cfg && $cfg->no_telp)
                 • Telp: {{ $cfg->no_telp }}
             @endif
-            @if($cfg && $cfg->website)
-                • Website: {{ $cfg->website }}
+            @if($websiteKop)
+                • Website: {{ $websiteKop }}
             @endif
         </p>
     </div>
@@ -91,11 +93,11 @@
     {{-- Logo Kanan (Logo Khusus Unit Sekolah sesuai Departemen) --}}
     <div style="width: 80px; text-align: right; shrink-0;">
         @if(isset($activeDepartemen) && $activeDepartemen && $activeDepartemen->logo)
-            <img src="{{ Storage::url($activeDepartemen->logo) }}" alt="Logo Departemen" class="kop-logo">
+            <img src="{{ asset('storage/'.$activeDepartemen->logo) }}" alt="Logo Departemen" class="kop-logo">
         @elseif($cfg && $cfg->logo)
             {{-- Jika departemen belum upload logo khusus, tampilkan logo lembaga sebagai penyeimbang --}}
-            <img src="{{ Storage::url($cfg->logo) }}" alt="Logo" class="kop-logo">
-        @else
+            <img src="{{ asset('storage/'.$cfg->logo) }}" alt="Logo" class="kop-logo">
+        @elseif($tampilkanPlaceholderKop ?? true)
             <div class="kop-logo" style="border: 1px dashed #cbd5e1; border-radius: 8px;"></div>
         @endif
     </div>

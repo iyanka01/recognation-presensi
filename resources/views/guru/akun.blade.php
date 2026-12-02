@@ -232,7 +232,7 @@
 
     {{-- KARTU 3: LOGOUT AKUN --}}
     <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm">
-        <form action="{{ route('logout') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari akun?')">
+        <form action="{{ route('guru.logout') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari akun?')">
             @csrf
             <button type="submit" 
                     class="w-full p-3 rounded-2xl hover:bg-rose-50 text-rose-600 transition-all flex items-center justify-between text-left group">

@@ -8,6 +8,7 @@ use App\Models\Kelas;
 use App\Models\PengaturanLembaga;
 use App\Models\PresensiKegiatanKhusus;
 use App\Models\Siswa;
+use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -57,9 +58,12 @@ class LaporanKegiatanService
     public function getTargetUsers(KegiatanKhusus $kegiatan): Collection
     {
         $targetUsers = collect();
+        $departemenId = DepartemenScopeService::currentDepartemenId();
+        $siswaQuery = Siswa::with('kelas')->when($departemenId, fn ($query) => $query
+            ->whereHas('kelas', fn ($kelas) => $kelas->where('departemen_id', $departemenId)));
 
         if (in_array($kegiatan->sasaran_peserta, ['Semua Siswa', 'Semua'])) {
-            $siswas = Siswa::with('kelas')->orderBy('nama_lengkap')->get();
+            $siswas = $siswaQuery->orderBy('nama_lengkap')->get();
             foreach ($siswas as $s) {
                 $targetUsers->push([
                     'id' => $s->id,
@@ -71,7 +75,7 @@ class LaporanKegiatanService
             }
         } elseif ($kegiatan->sasaran_peserta === 'Pilih Kelas') {
             $allowedClasses = $kegiatan->kelas_ids ?? [];
-            $siswas = Siswa::with('kelas')->whereIn('kelas_id', $allowedClasses)->orderBy('nama_lengkap')->get();
+            $siswas = $siswaQuery->whereIn('kelas_id', $allowedClasses)->orderBy('nama_lengkap')->get();
             foreach ($siswas as $s) {
                 $targetUsers->push([
                     'id' => $s->id,
@@ -84,7 +88,8 @@ class LaporanKegiatanService
         }
 
         if (in_array($kegiatan->sasaran_peserta, ['Khusus Guru', 'Semua'])) {
-            $gurus = Guru::orderBy('nama_lengkap')->get();
+            $gurus = DepartemenScopeService::applyGuruDepartemenFilter(Guru::query(), $departemenId)
+                ->orderBy('nama_lengkap')->get();
             foreach ($gurus as $g) {
                 $targetUsers->push([
                     'id' => $g->id,

@@ -2,6 +2,7 @@
 
 namespace App\Services\Presensi;
 
+use App\Models\Departemen;
 use App\Models\PengaturanLembaga;
 
 class GpsValidationService
@@ -30,15 +31,30 @@ class GpsValidationService
     }
 
     /**
-     * Validasi koordinat GPS pengguna terhadap radius lembaga.
+     * Validasi koordinat GPS pengguna terhadap radius departemen/cabang (prioritas) atau lembaga pusat.
      *
      * @return array{valid: bool, distance: int|null, message: string|null}
      */
-    public function validateRadius(?float $latitude, ?float $longitude): array
+    public function validateRadius(?float $latitude, ?float $longitude, ?Departemen $departemen = null): array
     {
-        $lembaga = PengaturanLembaga::first();
+        $targetLat = null;
+        $targetLng = null;
+        $radiusMax = 100;
 
-        if (!$lembaga || !$lembaga->latitude || !$lembaga->longitude) {
+        if ($departemen && $departemen->hasCustomLocation()) {
+            $targetLat = (float) $departemen->latitude;
+            $targetLng = (float) $departemen->longitude;
+            $radiusMax = (int) ($departemen->radius_meter ?? 100);
+        } else {
+            $lembaga = PengaturanLembaga::first();
+            if ($lembaga && $lembaga->latitude && $lembaga->longitude) {
+                $targetLat = (float) $lembaga->latitude;
+                $targetLng = (float) $lembaga->longitude;
+                $radiusMax = (int) ($lembaga->radius_meter ?? 100);
+            }
+        }
+
+        if ($targetLat === null || $targetLng === null) {
             return ['valid' => true, 'distance' => null, 'message' => null];
         }
 
@@ -51,13 +67,11 @@ class GpsValidationService
         }
 
         $distance = (int) round($this->calculateDistance(
-            (float) $lembaga->latitude,
-            (float) $lembaga->longitude,
+            $targetLat,
+            $targetLng,
             $latitude,
             $longitude
         ));
-
-        $radiusMax = (int) ($lembaga->radius_meter ?? 100);
 
         if ($distance > $radiusMax) {
             return [

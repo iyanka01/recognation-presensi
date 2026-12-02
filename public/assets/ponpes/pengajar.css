@@ -1,0 +1,26 @@
+.pengajar-page { container-type: inline-size; }
+.pengajar-banner {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 1.5rem; padding: clamp(1.5rem, 3vw, 3rem); margin-bottom: 1.4rem;
+    border-radius: 1.15rem; color: white;
+    background: radial-gradient(ellipse at top right, #367858, transparent 60%), #143e32;
+}
+.pengajar-banner h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.8rem); letter-spacing: -.045em; line-height: 1.15; }
+.pengajar-banner p { max-width: 55ch; margin: .65rem 0 0; color: #daebe0; }
+.pengajar-banner dl { display: flex; flex-direction: column-reverse; margin: 0; border-inline-start: 1px solid #ffffff55; padding-inline-start: 1.3rem; }
+.pengajar-banner dt { color: #e0eee3; font-size: .85rem; }
+.pengajar-banner dd { margin: 0; font-size: 2rem; font-weight: 650; line-height: 1.15; }
+.pengajar-columns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1rem; align-items: start; }
+.pengajar-panel { margin: 0; border-radius: 1rem; }
+.pengajar-panel .module-panel-heading { padding: 1.15rem; background: #fff; }
+.pengajar-panel .module-filters { align-items: end; background: #f2f7f3; }
+.pengajar-panel .module-filters label { flex: 1 1 12rem; min-width: 0; }
+.pengajar-panel select { width: 100%; }
+.pengajar-person { display: flex; align-items: center; gap: .7rem; flex: 1 1 9rem; min-width: 0; }
+.pengajar-avatar { display: grid; place-items: center; flex: 0 0 2.3rem; height: 2.3rem; border-radius: 50%; color: #22553e; background: #e3eee6; font-weight: 700; }
+.pengajar-panel .module-list-row button { min-height: 2.5rem; }
+.pengajar-panel .module-empty { margin: 1rem; padding: 1.25rem; border: 1px dashed #c3d4c8; border-radius: .65rem; background: #fafcfb; }
+@container (max-width: 46rem) {
+    .pengajar-columns { grid-template-columns: minmax(0,1fr); }
+    .pengajar-banner dl { flex-direction: row-reverse; align-items: center; gap: .6rem; padding-inline-start: 0; border: 0; }
+}

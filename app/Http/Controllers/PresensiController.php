@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Departemen;
 use App\Models\Guru;
 use App\Models\PengaturanLembaga;
 use App\Models\Presensi;
 use App\Models\Siswa;
 use App\Services\Notification\PresensiNotificationService;
+use App\Services\Presensi\PresensiAdminService;
 use App\Services\Presensi\PresensiScheduleService;
+use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +19,8 @@ class PresensiController extends Controller
 {
     public function __construct(
         protected PresensiScheduleService $scheduleService,
-        protected PresensiNotificationService $notificationService
+        protected PresensiNotificationService $notificationService,
+        private PresensiAdminService $presensiAdmin
     ) {}
 
     public function index(Request $request)
@@ -24,17 +28,20 @@ class PresensiController extends Controller
         $today = Carbon::today()->toDateString();
         $isFilteringDate = $request->filled('tanggal');
         $tanggal = $request->input('tanggal', $today);
+        $departemenId = DepartemenScopeService::resolveDepartemenId($request->input('departemen_id'));
+        $departemens = Departemen::where('status', 'Aktif')->orderBy('nama_departemen')->get();
 
+        $query = $this->presensiAdmin->query($departemenId);
         if ($isFilteringDate) {
-            $presensi = Presensi::whereDate('tanggal', $tanggal)
+            $presensi = (clone $query)->whereDate('tanggal', $tanggal)
                 ->orderBy('jam_masuk', 'desc')
                 ->get();
         } else {
-            $presensiHariIni = Presensi::whereDate('tanggal', $today)
+            $presensiHariIni = (clone $query)->whereDate('tanggal', $today)
                 ->orderBy('jam_masuk', 'desc')
                 ->get();
 
-            $guruBelumPulangSebelumnya = Presensi::where('user_type', 'guru')
+            $guruBelumPulangSebelumnya = $query->where('user_type', 'guru')
                 ->whereDate('tanggal', '<', $today)
                 ->whereNotNull('jam_masuk')
                 ->whereNull('jam_pulang')
@@ -46,15 +53,17 @@ class PresensiController extends Controller
             $presensi = $guruBelumPulangSebelumnya->concat($presensiHariIni);
         }
 
-        return view('presensi.index', compact('presensi', 'tanggal', 'isFilteringDate'));
+        return view('presensi.index', compact('presensi', 'tanggal', 'isFilteringDate', 'departemens', 'departemenId'));
     }
 
     public function scan()
     {
-        $totalHariIni = Presensi::whereDate('tanggal', Carbon::today()->toDateString())->count();
+        $scopedDepId = DepartemenScopeService::currentDepartemenId();
+        $totalHariIni = $this->presensiAdmin->query($scopedDepId)->whereDate('tanggal', Carbon::today()->toDateString())->count();
         $pengaturan = PengaturanLembaga::first();
+        $activeDepartemen = $scopedDepId ? Departemen::find($scopedDepId) : null;
 
-        return view('presensi.scan', compact('totalHariIni', 'pengaturan'));
+        return view('presensi.scan', compact('totalHariIni', 'pengaturan', 'activeDepartemen'));
     }
 
     public function processScan(Request $request)
@@ -64,7 +73,7 @@ class PresensiController extends Controller
             return response()->json(['success' => false, 'message' => 'QR Code tidak valid.']);
         }
 
-        $user = $this->resolveUserByQr($qr);
+        $user = $this->presensiAdmin->resolveUserByQr($qr, DepartemenScopeService::currentDepartemenId());
         if (!$user) {
             return response()->json(['success' => false, 'message' => 'Data tidak ditemukan di sistem.']);
         }
@@ -127,7 +136,8 @@ class PresensiController extends Controller
 
     public function unlock($id)
     {
-        $presensi = Presensi::findOrFail($id);
+        $presensi = $this->presensiAdmin->query(DepartemenScopeService::currentDepartemenId())
+            ->where('user_type', 'guru')->findOrFail($id);
         $adminName = Auth::user() ? (Auth::user()->nama_lengkap ?? Auth::user()->username ?? 'Admin') : 'Admin';
 
         $presensi->update([
@@ -152,17 +162,9 @@ class PresensiController extends Controller
             'ids.*' => 'string|exists:presensi,id',
         ]);
 
-        Presensi::whereIn('id', $request->ids)->delete();
+        $jumlah = $this->presensiAdmin->reset($request->ids, DepartemenScopeService::currentDepartemenId());
 
-        return redirect()->back()->with('success', count($request->ids) . ' data presensi berhasil di-reset (dihapus).');
-    }
-
-    protected function resolveUserByQr(string $qr): Siswa|Guru|null
-    {
-        return Siswa::find($qr)
-            ?? Guru::find($qr)
-            ?? Siswa::where('nis', $qr)->first()
-            ?? Guru::where('nip', $qr)->first();
+        return redirect()->back()->with('success', $jumlah . ' data presensi berhasil di-reset (dihapus).');
     }
 
     protected function handleCheckOut(

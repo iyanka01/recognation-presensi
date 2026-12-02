@@ -6,6 +6,8 @@
 <div class="space-y-6" x-data="{
     openModal: false,
     isEdit: false,
+    gpsMessage: '',
+    locating: false,
     editData: {
         id: '',
         kode_departemen: '',
@@ -16,9 +18,14 @@
         alamat: '',
         no_telp: '',
         keterangan: '',
+        latitude: '',
+        longitude: '',
+        radius_meter: '',
         logo_url: ''
     },
     openCreate() {
+        this.gpsMessage = '';
+        this.locating = false;
         this.isEdit = false;
         this.editData = {
             id: '',
@@ -30,11 +37,16 @@
             alamat: '',
             no_telp: '',
             keterangan: '',
+            latitude: '',
+            longitude: '',
+            radius_meter: '',
             logo_url: ''
         };
         this.openModal = true;
     },
-    openEdit(item) {
+    openEdit(item, focusGps = false) {
+        this.gpsMessage = '';
+        this.locating = false;
         this.isEdit = true;
         this.editData = {
             id: item.id,
@@ -46,17 +58,56 @@
             alamat: item.alamat || '',
             no_telp: item.no_telp || '',
             keterangan: item.keterangan || '',
+            latitude: item.latitude ?? '',
+            longitude: item.longitude ?? '',
+            radius_meter: item.radius_meter || '',
             logo_url: item.logo ? '{{ Storage::url('') }}' + item.logo : ''
         };
         this.openModal = true;
+        if (focusGps) {
+            this.$nextTick(() => {
+                this.$refs.gpsSettings.scrollIntoView({ block: 'center' });
+                this.$refs.gpsLatitude.focus({ preventScroll: true });
+            });
+        }
+    },
+    useDeviceLocation() {
+        if (!window.isSecureContext || !navigator.geolocation) {
+            this.gpsMessage = 'Lokasi perangkat memerlukan HTTPS dan browser yang mendukung GPS. Koordinat bisa diisi manual.';
+            return;
+        }
+
+        const form = this.editData;
+        this.locating = true;
+        this.gpsMessage = 'Sedang mengambil lokasi perangkat…';
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                if (this.editData !== form || !this.openModal) return;
+                form.latitude = coords.latitude.toFixed(7);
+                form.longitude = coords.longitude.toFixed(7);
+                this.locating = false;
+                this.gpsMessage = 'Koordinat terisi. Periksa titik dan radius sebelum menyimpan.';
+            },
+            () => {
+                if (this.editData !== form || !this.openModal) return;
+                this.locating = false;
+                this.gpsMessage = 'Lokasi gagal diambil. Periksa izin lokasi atau isi koordinat manual.';
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
     }
 }">
 
     <!-- Top Action Bar -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">Master Departemen / Instansi</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola unit sekolah (SMK, SMA, SMP, SD) dalam satu yayasan.</p>
+            @if (request()->query('pengaturan') === 'gps')
+                <h2 class="text-xl font-bold text-slate-800">Pengaturan GPS Cabang</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Klik Atur GPS pada cabang yang ingin diatur.</p>
+            @else
+                <h2 class="text-xl font-bold text-slate-800">Master Departemen / Instansi</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola unit sekolah (SMK, SMA, SMP, SD) dalam satu yayasan.</p>
+            @endif
         </div>
         <button type="button" @click="openCreate()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-[7px] flex items-center gap-2 transition-all shadow-sm">
             <i class="ti ti-plus text-base"></i>
@@ -86,14 +137,22 @@
                             <td class="py-3.5 px-4 font-mono font-bold text-blue-600">{{ $d->kode_departemen }}</td>
                             <td class="py-3.5 px-4">
                                 @if($d->logo)
-                                    <img src="{{ Storage::url($d->logo) }}" alt="Logo" class="w-9 h-9 object-contain rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+                                    <img src="{{ asset('storage/'.$d->logo) }}" alt="Logo" class="w-9 h-9 object-contain rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
                                 @else
                                     <div class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
                                         <i class="ti ti-building text-base"></i>
                                     </div>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 font-bold text-slate-800">{{ $d->nama_departemen }}</td>
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-slate-800">{{ $d->nama_departemen }}</div>
+                                <div class="text-xs text-slate-500">
+                                    {{ $d->hasCustomLocation() ? 'GPS cabang · ' . ($d->radius_meter ?? 100) . ' m' : 'GPS mengikuti pusat' }}
+                                </div>
+                                <button type="button" @click="openEdit(@js($d), true)" class="mt-1 text-xs font-semibold text-blue-600 hover:underline">
+                                    <i class="ti ti-map-pin" aria-hidden="true"></i> Atur GPS
+                                </button>
+                            </td>
                             <td class="py-3.5 px-4">
                                 <span class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 font-bold text-[10px] uppercase">
                                     {{ $d->tingkatan }}
@@ -213,6 +272,32 @@
                                 <option value="Aktif">Aktif</option>
                                 <option value="Tidak Aktif">Tidak Aktif</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- Lokasi GPS Multi-Cabang (Opsional) -->
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p x-ref="gpsSettings" class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Lokasi GPS Presensi Cabang</p>
+                            <button type="button" @click="useDeviceLocation()" :disabled="locating" class="px-3 py-2 rounded-lg bg-blue-100 text-blue-800 font-semibold disabled:opacity-50">
+                                Gunakan lokasi perangkat
+                            </button>
+                        </div>
+                        <p class="text-slate-600">Isi kedua koordinat untuk memakai lokasi cabang. Kosongkan ketiga kolom untuk mengikuti pusat. Radius cabang standar 100 meter.</p>
+                        <p x-show="gpsMessage" x-text="gpsMessage" role="status" class="text-slate-700"></p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Latitude</label>
+                                <input type="text" name="latitude" x-ref="gpsLatitude" x-model="editData.latitude" placeholder="-6.200000" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Longitude</label>
+                                <input type="text" name="longitude" x-model="editData.longitude" placeholder="106.816666" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Radius (Meter)</label>
+                                <input type="number" name="radius_meter" x-model="editData.radius_meter" min="10" max="10000" placeholder="100" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            </div>
                         </div>
                     </div>
 

@@ -33,6 +33,7 @@
     <!-- Filter -->
     <form method="GET" action="{{ route('rekap-mapel.index') }}"
           class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-sky-100 p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 items-end">
+        @if(!auth()->guard('web')->user()?->isDepartemen())
         <div>
             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Departemen</label>
             <select name="departemen_id" onchange="this.form.submit()" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
@@ -42,6 +43,7 @@
                 @endforeach
             </select>
         </div>
+        @endif
         <div class="sm:col-span-1 md:col-span-1">
             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Kelas</label>
             <select name="kelas_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">

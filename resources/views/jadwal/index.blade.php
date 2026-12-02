@@ -15,7 +15,8 @@
         <!-- Filter Form & Action Buttons (Berada persis di bawah teks, ringkas & rapi) -->
         <div class="flex flex-wrap items-center gap-2">
             <form method="GET" action="{{ route('jadwal.index') }}" class="inline-flex flex-wrap items-center gap-2">
-                <!-- Dropdown Departemen -->
+                <!-- Dropdown Departemen (Hanya tampil untuk Admin Pusat) -->
+                @if(auth()->guard('web')->user()?->isPusat())
                 <div class="inline-flex items-center gap-1.5">
                     <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">UNIT:</label>
                     <select name="departemen_id" onchange="this.form.submit()" class="px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[7px] text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-xs cursor-pointer">
@@ -26,6 +27,7 @@
                         @endforeach
                     </select>
                 </div>
+                @endif
 
                 <!-- Dropdown Filter Kelas -->
                 <div class="inline-flex items-center">

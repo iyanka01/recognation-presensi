@@ -10,7 +10,9 @@ use App\Models\Departemen;
 use App\Models\Jabatan;
 use App\Models\HariLibur;
 use App\Models\PengaturanLembaga;
+use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -55,6 +57,8 @@ class LaporanService
         $end = $endDate->copy()->endOfDay();
         $today = Carbon::today()->endOfDay();
 
+        $holidays = HariLibur::getHolidayMapInRange($start, $end);
+
         $dates = [];
         $current = $start->copy();
 
@@ -65,7 +69,7 @@ class LaporanService
                 'day_name' => $current->locale('id')->isoFormat('ddd'),
                 'day_number' => $current->format('d'),
                 'day_month' => $current->locale('id')->isoFormat('D MMM'),
-                'is_sunday' => $current->isSunday(),
+                'is_libur' => isset($holidays[$tglStr]),
                 'is_today' => $current->isToday(),
                 'is_past' => $current->lte($today),
             ];
@@ -92,9 +96,7 @@ class LaporanService
             return [];
         }
 
-        $hariLiburs = HariLibur::whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-            ->pluck('tanggal')
-            ->toArray();
+        $hariLiburs = HariLibur::getHolidayDatesInRange($start, $end);
 
         $effectiveDates = [];
         $current = $start->copy();
@@ -111,10 +113,39 @@ class LaporanService
     }
 
     /**
-     * Query data users (siswa/guru/staff) sesuai filter.
+     * Lengkapi laporan dengan alpa pada hari efektif tanpa catatan presensi.
      */
+    public function withMissingAttendance(Collection $presensi, array $effectiveDates): Collection
+    {
+        $effective = array_fill_keys($effectiveDates, true);
+        $dateOf = fn (Presensi $row) => Carbon::parse($row->tanggal)->toDateString();
+        $recorded = $presensi->keyBy($dateOf);
+        $rows = $presensi->toBase()->reject(fn (Presensi $row) => $row->status === 'Alpa'
+            && !isset($effective[$dateOf($row)]));
+
+        foreach ($effectiveDates as $date) {
+            if (!$recorded->has($date)) {
+                $rows->push(new Presensi(['tanggal' => $date, 'status' => 'Alpa']));
+            }
+        }
+
+        return $rows;
+    }
+
+    private function countAlpa(Collection $presensi, array $effectiveDates): int
+    {
+        $recorded = $presensi->keyBy(fn (Presensi $row) => Carbon::parse($row->tanggal)->toDateString());
+
+        return count(array_filter(
+            $effectiveDates,
+            fn (string $date) => ($recorded->get($date)?->status ?? 'Alpa') === 'Alpa'
+        ));
+    }
+
     public function getUsers(string $tipe, ?string $departemen_id, ?string $kelas_id, ?string $jabatan_filter, $allJabatans)
     {
+        $departemen_id = DepartemenScopeService::resolveDepartemenId($departemen_id);
+
         if ($tipe === 'siswa') {
             $siswaQuery = Siswa::with('kelas.departemen')->orderBy('nama_lengkap');
 
@@ -131,7 +162,10 @@ class LaporanService
             return $siswaQuery->get();
         }
 
-        $guruQuery = Guru::orderBy('nama_lengkap');
+        $guruQuery = DepartemenScopeService::applyGuruDepartemenFilter(
+            Guru::orderBy('nama_lengkap'),
+            $departemen_id
+        );
         $guruJabatans = $allJabatans->where('kategori', 'guru')->pluck('nama_jabatan')->toArray();
         $staffJabatans = $allJabatans->where('kategori', 'staff')->pluck('nama_jabatan')->toArray();
 
@@ -160,6 +194,10 @@ class LaporanService
             }
         }
 
+        if ($tipe === 'guru_staff' && $jabatan_filter) {
+            $guruQuery->where('jabatan', $jabatan_filter);
+        }
+
         return $guruQuery->get();
     }
 
@@ -174,7 +212,7 @@ class LaporanService
         $sampai = $filters['sampai'] ?? Carbon::now()->toDateString();
         $tipe = $filters['tipe'] ?? 'siswa';
         $kelas_id = $filters['kelas_id'] ?? '';
-        $departemen_id = $filters['departemen_id'] ?? '';
+        $departemen_id = DepartemenScopeService::resolveDepartemenId($filters['departemen_id'] ?? '') ?? '';
         $jabatan_filter = $filters['jabatan'] ?? '';
 
         $departemens = Departemen::where('status', 'Aktif')->orderBy('nama_departemen')->get();
@@ -196,11 +234,9 @@ class LaporanService
         $totalHariEfektif = count($effectiveDates);
         $denominator = max($totalHariEfektif, 1);
 
-        $hariLiburList = HariLibur::whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
-            ->pluck('keterangan', 'tanggal')
-            ->toArray();
+        $hariLiburList = HariLibur::getHolidayMapInRange($startDate, $endDate);
 
-        $allPresensi = $query->get()->groupBy('user_id');
+        $allPresensi = $query->whereIn('user_id', $users->modelKeys())->get()->groupBy('user_id');
         $laporan = [];
 
         foreach ($users as $user) {
@@ -214,33 +250,22 @@ class LaporanService
             $izin = $userPresensi->where('status', 'Izin')->count();
             $sakit = $userPresensi->where('status', 'Sakit')->count();
 
-            if ($tipe === 'guru' || $tipe === 'staff') {
-                $recordedDates = $userPresensi->pluck('tanggal')->map(fn($t) => is_string($t) ? substr($t, 0, 10) : Carbon::parse($t)->toDateString())->toArray();
-                $alpa = 0;
-                foreach ($effectiveDates as $effDate) {
-                    if (!in_array($effDate, $recordedDates)) {
-                        $alpa++;
-                    }
-                }
-                $alpa += $userPresensi->where('status', 'Alpa')->count();
-            } else {
-                $alpa = $userPresensi->where('status', 'Alpa')->count();
-            }
+            $alpa = $this->countAlpa($userPresensi, $effectiveDates);
 
             $persen = round(($hadir / $denominator) * 100, 1);
 
             $dailyAttendance = [];
             foreach ($periodDates as $d) {
-                $p = $presensiByDate->get($d['date']);
-                $isLibur = isset($hariLiburList[$d['date']]) || $d['is_sunday'];
+                $isLibur = $d['is_libur'];
+                $p = $isLibur ? null : $presensiByDate->get($d['date']);
 
                 $dailyAttendance[$d['date']] = [
                     'presensi' => $p,
-                    'status' => $p ? $p->status : ($isLibur ? 'Libur' : ($d['is_past'] && ($tipe === 'guru' || $tipe === 'staff') ? 'Alpa' : null)),
+                    'status' => $p ? $p->status : ($isLibur ? 'Libur' : ($d['is_past'] ? 'Alpa' : null)),
                     'jam_masuk' => $p && $p->jam_masuk ? substr($p->jam_masuk, 0, 5) : null,
                     'jam_pulang' => $p && $p->jam_pulang ? substr($p->jam_pulang, 0, 5) : null,
                     'is_libur' => $isLibur,
-                    'libur_keterangan' => $hariLiburList[$d['date']] ?? ($d['is_sunday'] ? 'Minggu' : null),
+                    'libur_keterangan' => $hariLiburList[$d['date']] ?? null,
                 ];
             }
 
@@ -253,6 +278,8 @@ class LaporanService
                 'alpa' => $alpa,
                 'persen' => $persen,
                 'daily' => $dailyAttendance,
+                'jam_masuk_terakhir' => $this->latestAttendanceTime($userPresensi, 'jam_masuk'),
+                'jam_pulang_terakhir' => $this->latestAttendanceTime($userPresensi, 'jam_pulang'),
             ];
         }
 
@@ -278,6 +305,7 @@ class LaporanService
             'allJabatans' => $allJabatans,
             'jabatan_filter' => $jabatan_filter,
             'periodeStr' => $dateRange['label'],
+            'filePeriod' => $dateRange['file_period'],
         ];
     }
 
@@ -303,7 +331,7 @@ class LaporanService
             }
         }
 
-        $judul = "Laporan Presensi " . ucfirst($data['tipe']) . " - " . $data['periodeStr'];
+        $judul = "Laporan Presensi " . ($data['tipe'] === 'guru_staff' ? 'Guru dan Staf' : ucfirst($data['tipe'])) . " - " . $data['periodeStr'];
         $pengaturan = PengaturanLembaga::first();
 
         return array_merge($data, [
@@ -326,10 +354,13 @@ class LaporanService
         $dari = $filters['dari'] ?? Carbon::now()->startOfMonth()->toDateString();
         $sampai = $filters['sampai'] ?? Carbon::now()->toDateString();
 
-        if ($tipe == 'siswa') {
-            $user = Siswa::with('kelas')->findOrFail($id);
+        $departemenId = DepartemenScopeService::currentDepartemenId();
+        if ($tipe === 'siswa') {
+            $user = Siswa::with('kelas')
+                ->when($departemenId, fn ($query) => $query->whereHas('kelas', fn ($kelas) => $kelas->where('departemen_id', $departemenId)))
+                ->findOrFail($id);
         } else {
-            $user = Guru::findOrFail($id);
+            $user = DepartemenScopeService::applyGuruDepartemenFilter(Guru::query(), $departemenId)->findOrFail($id);
         }
 
         $dateRange = $this->resolveDateRange($mode, $bulan, $dari, $sampai);
@@ -337,7 +368,7 @@ class LaporanService
         $endDate = $dateRange['end'];
         $periodeStr = $dateRange['label'];
 
-        $presensi = Presensi::where('user_type', $tipe)
+        $presensi = Presensi::where('user_type', $tipe === 'siswa' ? 'siswa' : 'guru')
             ->where('user_id', $id)
             ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('tanggal', 'asc')
@@ -355,18 +386,8 @@ class LaporanService
         $izin = $presensi->where('status', 'Izin')->count();
         $sakit = $presensi->where('status', 'Sakit')->count();
 
-        if ($tipe === 'guru') {
-            $recordedDates = $presensi->pluck('tanggal')->map(fn($t) => is_string($t) ? substr($t, 0, 10) : Carbon::parse($t)->toDateString())->toArray();
-            $alpa = 0;
-            foreach ($effectiveDates as $effDate) {
-                if (!in_array($effDate, $recordedDates)) {
-                    $alpa++;
-                }
-            }
-            $alpa += $presensi->where('status', 'Alpa')->count();
-        } else {
-            $alpa = $presensi->where('status', 'Alpa')->count();
-        }
+        $presensi = $this->withMissingAttendance($presensi, $effectiveDates)->sortBy('tanggal')->values();
+        $alpa = $presensi->where('status', 'Alpa')->count();
 
         $persen = round(($hadir / $denominator) * 100, 1);
 
@@ -386,7 +407,7 @@ class LaporanService
             $user->loadMissing('kelas.departemen.kepalaSekolah');
             $activeDepartemen = $user->kelas?->departemen;
         } else {
-            $activeDepartemen = Departemen::with('kepalaSekolah')->first();
+            $activeDepartemen = Departemen::with('kepalaSekolah')->find(DepartemenScopeService::currentDepartemenId() ?? $user->departemen_id);
         }
 
         return compact('user', 'tipe', 'bulanStr', 'presensi', 'rekap', 'judul', 'pengaturan', 'activeDepartemen');
@@ -397,35 +418,14 @@ class LaporanService
      */
     public function exportExcel(array $filters): array
     {
-        $mode = $filters['mode'] ?? 'rentang';
-        $bulan = $filters['bulan'] ?? Carbon::now()->format('Y-m');
-        $dari = $filters['dari'] ?? Carbon::now()->startOfMonth()->toDateString();
-        $sampai = $filters['sampai'] ?? Carbon::now()->toDateString();
-        $tipe = $filters['tipe'] ?? 'siswa';
-        $kelas_id = $filters['kelas_id'] ?? '';
-        $departemen_id = $filters['departemen_id'] ?? '';
-        $jabatan_filter = $filters['jabatan'] ?? '';
-
-        $dateRange = $this->resolveDateRange($mode, $bulan, $dari, $sampai);
-        $startDate = $dateRange['start'];
-        $endDate = $dateRange['end'];
-        $periodeStr = $dateRange['label'];
-        $filePeriod = $dateRange['file_period'];
-
-        $presensiUserType = $tipe === 'siswa' ? 'siswa' : 'guru';
-
-        $query = Presensi::whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
-            ->where('user_type', $presensiUserType);
-
-        $allJabatans = Jabatan::orderBy('urutan', 'asc')->orderBy('nama_jabatan', 'asc')->get();
-        $users = $this->getUsers($tipe, $departemen_id, $kelas_id, $jabatan_filter, $allJabatans);
-        $allPresensi = $query->get()->groupBy('user_id');
+        ['laporan' => $laporan, 'tipe' => $tipe, 'periodeStr' => $periodeStr, 'filePeriod' => $filePeriod] =
+            $this->getRekapLaporan($filters);
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle(substr("Rekap " . ucfirst($tipe), 0, 31));
+        $sheet->setTitle(substr("Rekap " . ($tipe === 'guru_staff' ? 'Guru dan Staf' : ucfirst($tipe)), 0, 31));
 
-        $judulLaporan = "REKAPITULASI PRESENSI " . strtoupper($tipe);
+        $judulLaporan = "REKAPITULASI PRESENSI " . ($tipe === 'guru_staff' ? 'GURU DAN STAF' : strtoupper($tipe));
         $periodeText = "Periode: " . $periodeStr;
 
         $sheet->setCellValue('A1', $judulLaporan);
@@ -465,41 +465,10 @@ class LaporanService
         ]);
         $sheet->getRowDimension($headerRow)->setRowHeight(26);
 
-        $effectiveDates = $this->getHariEfektifDatesByRange($startDate, $endDate);
-        $totalHariEfektif = count($effectiveDates);
-        $denominator = max($totalHariEfektif, 1);
-
         $currRow = 5;
         $no = 1;
-        foreach ($users as $user) {
-            $userPresensi = $allPresensi->get($user->id, collect());
-
-            $hadir = $userPresensi->where('status', 'Hadir')->count();
-            $terlambat = $userPresensi->where('status', 'Terlambat')->count();
-            $izin = $userPresensi->where('status', 'Izin')->count();
-            $sakit = $userPresensi->where('status', 'Sakit')->count();
-
-            if ($tipe === 'guru') {
-                $recordedDates = $userPresensi->pluck('tanggal')->map(fn($t) => is_string($t) ? substr($t, 0, 10) : Carbon::parse($t)->toDateString())->toArray();
-                $alpa = 0;
-                foreach ($effectiveDates as $effDate) {
-                    if (!in_array($effDate, $recordedDates)) {
-                        $alpa++;
-                    }
-                }
-                $alpa += $userPresensi->where('status', 'Alpa')->count();
-            } else {
-                $alpa = $userPresensi->where('status', 'Alpa')->count();
-            }
-
-            $persen = round(($hadir / $denominator) * 100, 1) . '%';
-
-            $latestHadir = $userPresensi->whereNotNull('jam_masuk')->sortByDesc('tanggal')->first();
-            $jamMasuk = $latestHadir ? substr($latestHadir->jam_masuk, 0, 5) : '-';
-
-            $latestPulang = $userPresensi->whereNotNull('jam_pulang')->sortByDesc('tanggal')->first();
-            $jamPulang = $latestPulang ? substr($latestPulang->jam_pulang, 0, 5) : '-';
-
+        foreach ($laporan as $row) {
+            $user = $row['user'];
             $c = 'A';
             $sheet->setCellValue($c++ . $currRow, $no++);
             $sheet->setCellValue($c++ . $currRow, $user->nama_lengkap);
@@ -512,14 +481,14 @@ class LaporanService
                 $sheet->setCellValue($c++ . $currRow, $user->kelas->nama_rombel ?? '-');
             }
 
-            $sheet->setCellValue($c++ . $currRow, $jamMasuk);
-            $sheet->setCellValue($c++ . $currRow, $jamPulang);
-            $sheet->setCellValue($c++ . $currRow, $hadir ?: 0);
-            $sheet->setCellValue($c++ . $currRow, $terlambat ?: 0);
-            $sheet->setCellValue($c++ . $currRow, $izin ?: 0);
-            $sheet->setCellValue($c++ . $currRow, $sakit ?: 0);
-            $sheet->setCellValue($c++ . $currRow, $alpa ?: 0);
-            $sheet->setCellValue($c++ . $currRow, $persen);
+            $sheet->setCellValue($c++ . $currRow, $row['jam_masuk_terakhir'] ?? '-');
+            $sheet->setCellValue($c++ . $currRow, $row['jam_pulang_terakhir'] ?? '-');
+            $sheet->setCellValue($c++ . $currRow, $row['hadir']);
+            $sheet->setCellValue($c++ . $currRow, $row['terlambat']);
+            $sheet->setCellValue($c++ . $currRow, $row['izin']);
+            $sheet->setCellValue($c++ . $currRow, $row['sakit']);
+            $sheet->setCellValue($c++ . $currRow, $row['alpa']);
+            $sheet->setCellValue($c++ . $currRow, $row['persen'] . '%');
 
             if ($currRow % 2 == 0) {
                 $sheet->getStyle("A{$currRow}:{$lastCol}{$currRow}")->getFill()
@@ -559,5 +528,12 @@ class LaporanService
             'spreadsheet' => $spreadsheet,
             'fileName' => $fileName,
         ];
+    }
+
+    private function latestAttendanceTime(\Illuminate\Support\Collection $presensi, string $field): ?string
+    {
+        $latest = $presensi->whereNotNull($field)->sortByDesc('tanggal')->first();
+
+        return $latest ? substr($latest->{$field}, 0, 5) : null;
     }
 }

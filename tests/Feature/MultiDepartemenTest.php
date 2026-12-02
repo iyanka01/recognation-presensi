@@ -1,0 +1,349 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AdminUser;
+use App\Models\Departemen;
+use App\Models\Guru;
+use App\Models\JadwalPelajaran;
+use App\Models\JurnalMengajar;
+use App\Models\Kelas;
+use App\Models\MataPelajaran;
+use App\Models\Presensi;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class MultiDepartemenTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private AdminUser $pusat;
+    private Departemen $depA;
+    private AdminUser $adminDepA;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->pusat = AdminUser::create([
+            'nama_lengkap' => 'Admin Pusat',
+            'username'     => 'admin_pusat',
+            'password'     => Hash::make('password123'),
+            'role'         => 'pusat',
+        ]);
+
+        $this->depA = Departemen::create([
+            'kode_departemen' => 'SMP',
+            'nama_departemen' => 'SMP Sabiilunnaja',
+            'tingkatan'       => 'SMP',
+            'status'          => 'Aktif',
+        ]);
+
+        $this->adminDepA = AdminUser::create([
+            'nama_lengkap'  => 'Admin SMP',
+            'username'      => 'admin_smp',
+            'password'      => Hash::make('password123'),
+            'role'          => 'departemen',
+            'departemen_id' => $this->depA->id,
+        ]);
+    }
+
+    public function test_pengaturan_kop_mengikuti_akun_departemen(): void
+    {
+        $this->actingAs($this->pusat)->get(route('pengaturan-departemen.edit'))->assertForbidden();
+        $this->actingAs($this->adminDepA)->put(route('pengaturan-departemen.update'), [
+            'nama_kop' => 'Sekolah Cabang A',
+            'nama_departemen' => 'Nama tidak diubah',
+        ])->assertSessionHasNoErrors();
+        $this->get(route('pengaturan-departemen.edit'))->assertOk()->assertSeeText('Sekolah Cabang A');
+        $this->assertSame('SMP Sabiilunnaja', $this->depA->fresh()->nama_departemen);
+    }
+
+    public function test_rekap_dan_cetak_detail_menggunakan_departemen_yang_sama(): void
+    {
+        $depB = Departemen::create([
+            'kode_departemen' => 'SMA', 'nama_departemen' => 'SMA Cabang B', 'tingkatan' => 'SMA',
+        ]);
+        $guru = Guru::create([
+            'nip' => '101', 'nama_lengkap' => 'Guru Lintas Unit', 'departemen_id' => $this->depA->id,
+            'jenis_kelamin' => 'L', 'agama' => 'Islam', 'tempat_lahir' => 'Jakarta',
+            'tanggal_lahir' => '1990-01-01', 'status' => 'Aktif',
+        ]);
+        $guru->departemens()->attach($depB->id);
+        $mapel = MataPelajaran::create(['kode_mapel' => 'MAT', 'nama_mapel' => 'Matematika']);
+        $tanggal = '2026-12-07';
+        foreach ([[$this->depA, 2, 'Materi Unit A'], [$depB, 4, 'Materi Unit B']] as [$departemen, $jam, $materi]) {
+            $kelas = Kelas::create(['tingkat' => '8', 'nama_rombel' => '8A', 'departemen_id' => $departemen->id]);
+            $jadwal = JadwalPelajaran::create([
+                'kelas_id' => $kelas->id, 'mata_pelajaran_id' => $mapel->id, 'guru_id' => $guru->id,
+                'hari' => 'Senin', 'jam_mulai' => '08:00', 'jam_selesai' => '09:00',
+            ]);
+            JurnalMengajar::create(['jadwal_id' => $jadwal->id, 'tanggal' => $tanggal, 'jumlah_jam' => $jam, 'materi' => $materi]);
+        }
+        $filters = ['dari' => $tanggal, 'sampai' => $tanggal, 'departemen_id' => $depB->id, 'guru_id' => $guru->id];
+
+        $this->actingAs($this->pusat, 'web')->get(route('rekap-jam-guru.index', $filters))
+            ->assertOk()->assertViewHas('totalSemuaJam', 4);
+        $this->get(route('rekap-jam-guru.print-detail', $filters))
+            ->assertOk()->assertViewHas('totalJam', 4)->assertSeeText('Materi Unit B')->assertDontSeeText('Materi Unit A');
+
+        $this->actingAs($this->adminDepA, 'web')->get(route('rekap-jam-guru.index', $filters))
+            ->assertOk()->assertViewHas('totalSemuaJam', 2);
+        $this->get(route('rekap-jam-guru.print-detail', $filters))
+            ->assertOk()->assertViewHas('totalJam', 2)->assertSeeText('Materi Unit A')->assertDontSeeText('Materi Unit B');
+    }
+
+    public function test_aksi_log_presensi_dibatasi_ke_departemen_admin(): void
+    {
+        $depB = Departemen::create([
+            'kode_departemen' => 'SMA', 'nama_departemen' => 'SMA Cabang B', 'tingkatan' => 'SMA',
+        ]);
+        $records = [];
+        foreach ([$this->depA, $depB] as $index => $departemen) {
+            $guru = Guru::create([
+                'nip' => 'P'.($index + 1), 'nama_lengkap' => 'Guru '.$departemen->kode_departemen,
+                'departemen_id' => $departemen->id, 'jenis_kelamin' => 'L', 'agama' => 'Islam',
+                'tempat_lahir' => 'Jakarta', 'tanggal_lahir' => '1990-01-01', 'status' => 'Aktif',
+            ]);
+            $records[] = Presensi::create([
+                'user_type' => 'guru', 'user_id' => $guru->id, 'tanggal' => '2026-12-01',
+                'jam_masuk' => '07:00:00', 'status' => 'Hadir',
+            ]);
+        }
+        [$sendiri, $luar] = $records;
+        $this->actingAs($this->adminDepA, 'web');
+        $this->postJson(route('presensi.process'), ['qr_code' => $luar->user_id])
+            ->assertJson(['success' => false, 'message' => 'Data tidak ditemukan di sistem.']);
+        $this->post(route('presensi.unlock', $luar->id))->assertNotFound();
+        $this->post(route('presensi.unlock', $sendiri->id))->assertRedirect();
+        $this->assertTrue((bool) $sendiri->fresh()->is_unlocked);
+        $this->post(route('presensi.bulkDestroy'), ['ids' => [$sendiri->id, $luar->id]])->assertForbidden();
+        $this->assertDatabaseHas('presensi', ['id' => $sendiri->id]);
+        $this->assertDatabaseHas('presensi', ['id' => $luar->id]);
+
+        $this->actingAs($this->pusat, 'web')->post(route('presensi.bulkDestroy'), [
+            'ids' => [$sendiri->id, $luar->id],
+        ])->assertRedirect();
+        $this->assertDatabaseCount('presensi', 0);
+    }
+
+    public function test_izin_admin_memakai_batas_departemen_yang_sama_dengan_presensi(): void
+    {
+        $depB = Departemen::create([
+            'kode_departemen' => 'SMA', 'nama_departemen' => 'SMA Cabang B', 'tingkatan' => 'SMA',
+        ]);
+        foreach ([$this->depA, $depB] as $departemen) {
+            Guru::create([
+                'nip' => $departemen->kode_departemen, 'nama_lengkap' => 'Guru '.$departemen->kode_departemen,
+                'departemen_id' => $departemen->id, 'jenis_kelamin' => 'L', 'agama' => 'Islam',
+                'tempat_lahir' => 'Jakarta', 'tanggal_lahir' => '1990-01-01', 'status' => 'Aktif',
+            ]);
+        }
+        $sendiri = Guru::where('departemen_id', $this->depA->id)->firstOrFail();
+        $luar = Guru::where('departemen_id', $depB->id)->firstOrFail();
+        $tanggal = '2026-12-01';
+        $izinLuar = Presensi::create([
+            'user_type' => 'guru', 'user_id' => $luar->id, 'tanggal' => $tanggal,
+            'status' => 'Sakit', 'status_approval' => 'pending',
+        ]);
+        $payload = ['tanggal_mulai' => $tanggal, 'tanggal_selesai' => $tanggal, 'status' => 'Sakit'];
+        $this->actingAs($this->adminDepA, 'web');
+        $this->get(route('izin.index', ['tanggal' => $tanggal]))->assertOk()
+            ->assertSeeText('Guru SMP')->assertDontSeeText('Guru SMA');
+        $this->post(route('izin.store'), $payload + ['user_id' => 'guru|'.$luar->id])->assertNotFound();
+        $this->post(route('izin.approve', $izinLuar->id))->assertNotFound();
+        $this->post(route('izin.reject', $izinLuar->id))->assertNotFound();
+        $this->delete(route('izin.destroy', $izinLuar->id))->assertNotFound();
+        $this->assertSame('pending', $izinLuar->fresh()->status_approval);
+        $this->post(route('izin.store'), $payload + ['user_id' => 'guru|'.$sendiri->id])->assertRedirect(route('izin.index'));
+        $this->assertDatabaseHas('presensi', ['user_id' => $sendiri->id, 'status' => 'Sakit', 'status_approval' => 'approved']);
+        $this->get(route('laporan.index', ['tipe' => 'guru_staff', 'dari' => $tanggal, 'sampai' => $tanggal]))
+            ->assertOk()->assertViewHas('laporan', fn ($rows) => count($rows) === 1 && $rows[0]['sakit'] === 1);
+        $this->actingAs($this->pusat, 'web')->post(route('izin.approve', $izinLuar->id))->assertRedirect();
+        $this->assertSame('approved', $izinLuar->fresh()->status_approval);
+    }
+
+    public function test_pusat_can_manage_admin_accounts(): void
+    {
+        $this->actingAs($this->pusat, 'web');
+
+        $this->get(route('manajemen-akun.index'))
+            ->assertOk()
+            ->assertSee('Admin Pusat')
+            ->assertSee('Admin SMP');
+
+        $this->post(route('manajemen-akun.store'), [
+            'nama_lengkap'          => 'Operator Baru',
+            'username'              => 'operator_smp',
+            'password'              => 'secret1234',
+            'password_confirmation' => 'secret1234',
+            'role'                  => 'departemen',
+            'departemen_id'         => $this->depA->id,
+        ])->assertRedirect(route('manajemen-akun.index'));
+
+        $this->assertDatabaseHas('admin_users', [
+            'username'      => 'operator_smp',
+            'role'          => 'departemen',
+            'departemen_id' => $this->depA->id,
+        ]);
+
+        $created = AdminUser::where('username', 'operator_smp')->firstOrFail();
+
+        $this->put(route('manajemen-akun.update', $created->id), [
+            'nama_lengkap'  => 'Operator Baru Updated',
+            'username'      => 'operator_smp',
+            'role'          => 'pusat',
+            'departemen_id' => null,
+        ])->assertRedirect(route('manajemen-akun.index'));
+
+        $this->assertDatabaseHas('admin_users', [
+            'id'            => $created->id,
+            'nama_lengkap'  => 'Operator Baru Updated',
+            'role'          => 'pusat',
+            'departemen_id' => null,
+        ]);
+
+        $this->delete(route('manajemen-akun.destroy', $created->id))
+            ->assertRedirect(route('manajemen-akun.index'));
+
+        $this->assertDatabaseMissing('admin_users', ['id' => $created->id]);
+    }
+
+    public function test_departemen_admin_is_blocked_from_pusat_only_routes(): void
+    {
+        $this->actingAs($this->adminDepA, 'web');
+
+        $this->get('/manajemen-akun')->assertForbidden();
+        $this->get('/departemen')->assertForbidden();
+        $this->get('/tahun-ajaran')->assertForbidden();
+        $this->get('/pengaturan-lembaga')->assertForbidden();
+        $this->get('/backup')->assertForbidden();
+    }
+
+    public function test_departemen_admin_can_update_only_own_gps(): void
+    {
+        $other = Departemen::create([
+            'kode_departemen' => 'SD',
+            'nama_departemen' => 'Cabang Lain',
+            'tingkatan' => 'SD',
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($this->adminDepA, 'web')
+            ->get(route('gps-cabang.edit'))
+            ->assertOk()
+            ->assertSee('aria-label="GPS Cabang"', false)
+            ->assertSee($this->depA->nama_departemen);
+
+        $this->put(route('gps-cabang.update'), [
+            'departemen_id' => $other->id,
+            'latitude' => -6.2,
+            'longitude' => 106.8,
+            'radius_meter' => 150,
+        ])->assertRedirect(route('gps-cabang.edit'));
+
+        $this->assertSame(150, (int) $this->depA->refresh()->radius_meter);
+        $this->assertNull($other->refresh()->radius_meter);
+    }
+
+    public function test_departemen_admin_only_sees_own_departemen_data(): void
+    {
+        $depB = Departemen::create([
+            'kode_departemen' => 'SMA',
+            'nama_departemen' => 'SMA Sabiilunnaja',
+            'tingkatan'       => 'SMA',
+            'status'          => 'Aktif',
+        ]);
+
+        $kelasA = \App\Models\Kelas::create([
+            'departemen_id' => $this->depA->id,
+            'tingkat'       => '7',
+            'nama_rombel'   => '7A-SMP',
+        ]);
+
+        $kelasB = \App\Models\Kelas::create([
+            'departemen_id' => $depB->id,
+            'tingkat'       => '10',
+            'nama_rombel'   => '10A-SMA',
+        ]);
+
+        $guruA = \App\Models\Guru::create([
+            'nip'           => '1111111111',
+            'nama_lengkap'  => 'Guru Cabang SMP',
+            'jenis_kelamin' => 'L',
+            'agama'         => 'Islam',
+            'tempat_lahir'  => 'Jakarta',
+            'tanggal_lahir' => '1990-01-01',
+            'jabatan'       => 'Guru Mata Pelajaran',
+            'departemen_id' => $this->depA->id,
+            'status'        => 'Aktif',
+        ]);
+
+        $guruB = \App\Models\Guru::create([
+            'nip'           => '2222222222',
+            'nama_lengkap'  => 'Guru Cabang SMA',
+            'jenis_kelamin' => 'P',
+            'agama'         => 'Islam',
+            'tempat_lahir'  => 'Bandung',
+            'tanggal_lahir' => '1991-01-01',
+            'jabatan'       => 'Guru Mata Pelajaran',
+            'departemen_id' => $depB->id,
+            'status'        => 'Aktif',
+        ]);
+
+        $this->actingAs($this->adminDepA, 'web');
+
+        // Kelas hanya tampil milik SMP
+        $this->get('/kelas')
+            ->assertOk()
+            ->assertSee('7A-SMP')
+            ->assertDontSee('10A-SMA');
+
+        // Guru hanya tampil milik SMP
+        $this->get('/guru')
+            ->assertOk()
+            ->assertSee('Guru Cabang SMP')
+            ->assertDontSee('Guru Cabang SMA');
+
+        // Laporan guru hanya tampil milik SMP (bahkan jika mencoba bypass departemen_id=all di URL)
+        $this->get('/laporan?tipe=guru&departemen_id=all')
+            ->assertOk()
+            ->assertSee('Guru Cabang SMP')
+            ->assertDontSee('Guru Cabang SMA');
+
+        // Presensi harian render bersih
+        $this->get('/presensi')->assertOk();
+    }
+
+    public function test_multi_cabang_geofencing_uses_departemen_location_with_pusat_fallback(): void
+    {
+        \App\Models\PengaturanLembaga::create([
+            'nama_yayasan' => 'Yayasan Pusat',
+            'nama_lembaga' => 'Pusat',
+            'nama_kepala'  => 'Kepala Pusat',
+            'latitude'     => -6.200000,
+            'longitude'    => 106.816666,
+            'radius_meter' => 200,
+        ]);
+
+        $depCabang = Departemen::create([
+            'kode_departemen' => 'CAB',
+            'nama_departemen' => 'Cabang Bandung',
+            'tingkatan'       => 'SMP',
+            'status'          => 'Aktif',
+            'latitude'        => -6.914744,
+            'longitude'       => 107.609810,
+            'radius_meter'    => 150,
+        ]);
+
+        $gps = new \App\Services\Presensi\GpsValidationService();
+
+        // Di koordinat Bandung: valid untuk Cabang Bandung, ditolak jika fallback ke Pusat (Jakarta)
+        $resCabang = $gps->validateRadius(-6.914744, 107.609810, $depCabang);
+        $this->assertTrue($resCabang['valid']);
+
+        $resFallback = $gps->validateRadius(-6.914744, 107.609810, $this->depA);
+        $this->assertFalse($resFallback['valid']);
+    }
+}

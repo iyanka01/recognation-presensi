@@ -25,6 +25,8 @@
     <span x-show="sidebarOpen" class="text-sm font-semibold">Jadwal Mengajar</span>
 </a>
 
+@include('layouts.partials.sidebar.guru.jadwal-ponpes')
+
 <a href="{{ route('monitoring-kbm.index') }}"
    class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-[7px] {{ request()->routeIs('monitoring-kbm.*') ? 'nav-active' : '' }}">
     <i class="ti ti-activity text-lg shrink-0"></i>

@@ -15,6 +15,18 @@
         $userGuru = Auth::guard('guru')->user();
         $tglFormat = \Carbon\Carbon::parse($tanggal)->locale('id')->isoFormat('dddd, D MMMM Y');
     @endphp
+    @if ($modePonpes ?? false)
+            <form method="GET" action="{{ route('absensi-mapel.index') }}" class="flex items-end gap-2">
+                <input type="hidden" name="mode" value="ponpes">
+                <label class="text-xs font-bold text-slate-700">Tanggal
+                    <input type="date" name="tanggal" value="{{ $tanggal }}" max="{{ today()->toDateString() }}" required class="block rounded-xl border border-slate-200 px-2 py-1.5">
+                </label>
+                <button class="rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-white">Tampilkan</button>
+            </form>
+    @endif
+    @if ($liburPonpes ?? false)
+        <p class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Hari libur Ponpes.</p>
+    @endif
 
     {{-- ======== KARTU HERO EMERALD ELEGAN (SAMA PERSIS DENGAN KARTU TERMINAL GURU) ======== --}}
     @if($activeJadwal)
@@ -41,7 +53,7 @@
                 <div class="shrink-0">
                     @if($activeJadwal->can_absen)
                         <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-300 text-amber-950 shadow-sm animate-pulse">
-                            Sekarang
+                            {{ ($modePonpes ?? false) ? ($activeJadwal->total_terisi > 0 ? 'Terisi' : 'Siap diisi') : 'Sekarang' }}
                         </span>
                     @elseif($activeJadwal->total_terisi > 0)
                         <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white border border-white/30">
@@ -75,7 +87,7 @@
                 </div>
 
                 @if($activeJadwal->can_absen)
-                    <a href="{{ route('absensi-mapel.show', ['id' => $activeJadwal->id, 'tanggal' => $tanggal]) }}" 
+                    <a href="{{ route(($modePonpes ?? false) ? 'guru.ponpes.edit' : 'absensi-mapel.show', [$activeJadwal->id, 'tanggal' => $tanggal]) }}"
                        class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 font-black text-xs shadow-md transition-all active:scale-95 shrink-0 flex items-center gap-1.5">
                         <span>Input Absen</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
@@ -165,7 +177,7 @@
 
                             <div>
                                 @if($j->can_absen)
-                                    <a href="{{ route('absensi-mapel.show', ['id' => $j->id, 'tanggal' => $tanggal]) }}"
+                            <a href="{{ route(($modePonpes ?? false) ? 'guru.ponpes.edit' : 'absensi-mapel.show', [$j->id, 'tanggal' => $tanggal]) }}"
                                        class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-sm transition-all active:scale-95">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                         <span>{{ $j->total_terisi > 0 ? 'Edit' : 'Input' }}</span>

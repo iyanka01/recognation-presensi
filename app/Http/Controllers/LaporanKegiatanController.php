@@ -35,6 +35,7 @@ class LaporanKegiatanController extends Controller
         ]);
 
         $data = $this->laporanKegiatanService->getPrintData($request->all());
+        $data['activeDepartemen'] = $request->user('web')?->isDepartemen() ? $request->user('web')->departemen : null;
         return view('laporan-kegiatan.print', $data);
     }
 

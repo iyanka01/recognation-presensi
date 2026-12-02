@@ -6,6 +6,7 @@ use App\Http\Requests\Siswa\StoreSiswaRequest;
 use App\Http\Requests\Siswa\UpdateSiswaRequest;
 use App\Models\Siswa;
 use App\Models\Kelas;
+use App\Services\Security\DepartemenScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,7 +20,7 @@ class SiswaController extends Controller
         $tahunAjarans = \App\Models\TahunAjaran::orderBy('created_at', 'desc')->get();
         $tahunAjaranAktif = $tahunAjarans->firstWhere('status', 'Aktif') ?: $tahunAjarans->first();
 
-        $selectedDepartemenId = $request->input('departemen_id');
+        $selectedDepartemenId = DepartemenScopeService::resolveDepartemenId($request->input('departemen_id'));
         if (!$selectedDepartemenId && $departemens->isNotEmpty()) {
             $selectedDepartemenId = $departemens->first()->id;
         }
@@ -80,7 +81,12 @@ class SiswaController extends Controller
 
     public function create()
     {
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama_rombel')->get()->groupBy('tingkat');
+        $scopedDepId = DepartemenScopeService::currentDepartemenId();
+        $kelasList = Kelas::when($scopedDepId, fn($q) => $q->where('departemen_id', $scopedDepId))
+            ->orderBy('tingkat')
+            ->orderBy('nama_rombel')
+            ->get()
+            ->groupBy('tingkat');
         return view('siswa.create', compact('kelasList'));
     }
 
@@ -103,7 +109,12 @@ class SiswaController extends Controller
 
     public function edit(Siswa $siswa)
     {
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama_rombel')->get()->groupBy('tingkat');
+        $scopedDepId = DepartemenScopeService::currentDepartemenId();
+        $kelasList = Kelas::when($scopedDepId, fn($q) => $q->where('departemen_id', $scopedDepId))
+            ->orderBy('tingkat')
+            ->orderBy('nama_rombel')
+            ->get()
+            ->groupBy('tingkat');
         return view('siswa.edit', compact('siswa', 'kelasList'));
     }
 

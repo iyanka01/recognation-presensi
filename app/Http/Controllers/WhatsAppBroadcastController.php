@@ -246,9 +246,7 @@ class WhatsAppBroadcastController extends Controller
 
         $startDate = Carbon::today()->subDays(30);
 
-        $hariLiburs30 = HariLibur::whereBetween('tanggal', [$startDate->toDateString(), Carbon::today()->toDateString()])
-            ->pluck('tanggal')
-            ->toArray();
+        $hariLiburs30 = HariLibur::getHolidayDatesInRange($startDate, Carbon::today());
 
         $effectiveDates30 = [];
         $tempDay = $startDate->copy();

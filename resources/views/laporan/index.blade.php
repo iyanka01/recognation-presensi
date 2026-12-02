@@ -5,7 +5,7 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
         <div>
-            <h1 class="text-xl font-extrabold text-slate-800 tracking-tight">Laporan & Rekapitulasi Presensi</h1>
+            <h1 class="text-xl font-extrabold text-slate-800 tracking-tight">Laporan Presensi {{ $tipe === 'siswa' ? 'Siswa' : 'Guru dan Staf' }}</h1>
             <p class="text-xs text-slate-500 mt-0.5">Matriks presensi harian lengkap dengan Jam Masuk (M) dan Jam Pulang (P).</p>
         </div>
         <div class="flex items-center gap-2.5">
@@ -23,7 +23,6 @@
     <!-- Filter Form -->
     <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200" x-data="{ 
         mode: '{{ $mode }}', 
-        tipeUser: '{{ $tipe }}',
         departemen: '{{ $departemen_id }}'
     }">
         <form action="{{ route('laporan.index') }}" method="GET" class="space-y-4">
@@ -46,7 +45,8 @@
             <!-- Filter Controls Grid: 1 Baris Sejajar -->
             <div class="flex flex-wrap items-end gap-3">
                 
-                <!-- 1. Departemen -->
+                <!-- 1. Departemen (Hanya tampil untuk Admin Pusat) -->
+                @if(auth()->guard('web')->user()?->isPusat())
                 <div class="w-full sm:w-48">
                     <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Departemen</label>
                     <select name="departemen_id" onchange="this.form.submit()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
@@ -58,19 +58,12 @@
                         @endforeach
                     </select>
                 </div>
+                @endif
 
-                <!-- 2. Tipe Pengguna -->
-                <div class="w-full sm:w-44">
-                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Tipe Pengguna</label>
-                    <select name="tipe" x-model="tipeUser" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
-                        <option value="siswa">Siswa</option>
-                        <option value="guru">Guru (Pendidik)</option>
-                        <option value="staff">Staff (Tenaga Kependidikan)</option>
-                    </select>
-                </div>
+                <input type="hidden" name="tipe" value="{{ $tipe }}">
 
-                <!-- 3. Kelas (Tampil jika Siswa) -->
-                <div class="w-full sm:w-44" x-show="tipeUser == 'siswa'">
+                @if($tipe === 'siswa')
+                <div class="w-full sm:w-44" >
                     <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Kelas</label>
                     <select name="kelas_id" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
                         <option value="">Semua Kelas</option>
@@ -80,20 +73,21 @@
                     </select>
                 </div>
 
-                <!-- 3b. Jabatan (Tampil jika Guru atau Staff) -->
-                <div class="w-full sm:w-48" x-show="tipeUser == 'guru' || tipeUser == 'staff'">
+                @else
+                <div class="w-full sm:w-48" >
                     <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Jabatan</label>
                     <select name="jabatan" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
                         <option value="">-- Semua Jabatan --</option>
                         @foreach($allJabatans as $jb)
-                            <option value="{{ $jb->nama_jabatan }}" 
-                                    x-show="tipeUser === '{{ $jb->kategori }}'" 
+                            <option value="{{ $jb->nama_jabatan }}"
                                     {{ ($jabatan_filter ?? '') == $jb->nama_jabatan ? 'selected' : '' }}>
                                 {{ $jb->nama_jabatan }}
                             </option>
                         @endforeach
                     </select>
                 </div>
+
+                @endif
 
                 <!-- 4 & 5. Date Inputs (Rentang Waktu atau Per Bulan) -->
                 <div class="w-full sm:w-40" x-show="mode === 'rentang'">
@@ -152,7 +146,7 @@
                     <!-- Baris Header 2: Daftar Tanggal & Sub Kolom Rekap -->
                     <tr class="bg-slate-100/70 border-b border-slate-200 text-[10px] font-bold text-center text-slate-700">
                         @foreach($periodDates as $d)
-                        <th class="py-1.5 px-2 border-r border-slate-200 min-w-[65px] {{ $d['is_sunday'] ? 'bg-rose-50 text-rose-700' : '' }} {{ $d['is_today'] ? 'bg-amber-50 text-amber-800' : '' }}">
+                        <th class="py-1.5 px-2 border-r border-slate-200 min-w-[65px] {{ $d['is_libur'] ? 'bg-rose-50 text-rose-700' : '' }} {{ $d['is_today'] ? 'bg-amber-50 text-amber-800' : '' }}">
                             <div class="text-[9px] uppercase">{{ $d['day_name'] }}</div>
                             <div class="text-[11px] font-extrabold leading-tight">{{ $d['day_month'] }}</div>
                         </th>
@@ -172,7 +166,7 @@
                         <td class="py-2.5 px-3 text-center text-slate-400 font-medium border-r border-slate-100">{{ $idx + 1 }}</td>
                         <td class="py-2.5 px-3 font-bold text-slate-800 border-r border-slate-100">
                             {{ $row['user']->nama_lengkap }}
-                            @if(($tipe == 'guru' || $tipe == 'staff') && isset($row['user']->jabatan))
+                            @if($tipe !== 'siswa' && isset($row['user']->jabatan))
                             <div class="text-[10px] text-slate-400 font-normal leading-tight">{{ $row['user']->jabatan }}</div>
                             @endif
                         </td>
@@ -197,7 +191,7 @@
                                 $p = $cell['jam_pulang'] ?? null;
                             @endphp
 
-                            <td class="py-1.5 px-1.5 text-center border-r border-slate-100 whitespace-nowrap {{ $d['is_sunday'] ? 'bg-slate-50/70' : '' }}">
+                            <td class="py-1.5 px-1.5 text-center border-r border-slate-100 whitespace-nowrap {{ $d['is_libur'] ? 'bg-slate-50/70' : '' }}">
                                 @if($status === 'Hadir' || $status === 'Terlambat')
                                     <div class="flex flex-col items-center justify-center">
                                         <span class="font-mono text-[10px] font-bold leading-tight {{ $status === 'Terlambat' ? 'text-rose-600' : 'text-emerald-700' }}" title="{{ $status }}">

@@ -11,10 +11,16 @@ class PengaturanJamService
 {
     const HARI_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
-    public function getMatrixData(): array
+    public function getMatrixData(?string $departemenId = null): array
     {
-        $pengaturan = PengaturanJam::with(['kelas', 'departemen'])->orderBy('tipe')->orderBy('hari')->get();
-        $departemens = Departemen::where('status', 'Aktif')->orderBy('nama_departemen')->get();
+        $pengaturan = PengaturanJam::with(['kelas', 'departemen'])
+            ->when($departemenId, fn ($query) => $query->where(function ($scope) use ($departemenId) {
+                $scope->where('tipe', 'guru')->orWhere(fn ($unit) => $unit->where('tipe', 'departemen')->where('departemen_id', $departemenId));
+            }))
+            ->orderBy('tipe')->orderBy('hari')->get();
+        $departemens = Departemen::query()
+            ->when($departemenId, fn ($query) => $query->whereKey($departemenId), fn ($query) => $query->where('status', 'Aktif'))
+            ->orderBy('nama_departemen')->get();
 
         $targetDepartemen = [];
         foreach ($departemens as $d) {
@@ -26,7 +32,7 @@ class PengaturanJamService
             ];
         }
 
-        $targetGuru = [
+        $targetGuru = $departemenId ? [] : [
             ['id' => 'guru', 'nama' => 'Semua Guru (Umum)', 'tipe' => 'guru']
         ];
 
@@ -53,6 +59,16 @@ class PengaturanJamService
                 }
             }
             $matrix[$key][$p->hari] = $p;
+        }
+
+        if ($departemenId) {
+            $target = 'dep_'.$departemenId;
+            foreach ($matrix['guru'] ?? [] as $hari => $jadwal) {
+                if ($jadwal && empty($matrix[$target][$hari])) {
+                    $matrix[$target][$hari] = $jadwal;
+                }
+            }
+            unset($matrix['guru']);
         }
 
         $activeTargets = array_filter($allTargets, function ($t) use ($activeTargetIds) {

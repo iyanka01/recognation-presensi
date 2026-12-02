@@ -1,19 +1,26 @@
 @extends('layouts.guru')
 
 @section('title', 'Input Absensi Mapel')
-@section('back_url', route('absensi-mapel.index'))
+@section('back_url', route('absensi-mapel.index', ['tanggal' => $tanggal] + (($modePonpes ?? false) ? ['mode' => 'ponpes'] : [])))
 
 @section('content')
 <div class="space-y-4 sm:space-y-6">
+    @php
+        $kembali = route('absensi-mapel.index', ['tanggal' => $tanggal] + (($modePonpes ?? false) ? ['mode' => 'ponpes'] : []));
+    @endphp
+    @if ($modePonpes ?? false)
+        @if (session('success'))<p role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('success') }}</p>@endif
+        @if ($errors->any())<ul role="alert" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
+    @endif
 
     <!-- Header -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white/90 backdrop-blur-sm p-4 rounded-2xl border border-sky-100 shadow-sm">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
-                <a href="{{ route('absensi-mapel.index', ['tanggal' => $tanggal]) }}" class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 hover:bg-sky-100 transition-colors shadow-sm shrink-0">
+                <a href="{{ $kembali }}" class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 hover:bg-sky-100 transition-colors shadow-sm shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
                 </a>
-                <h1 class="text-lg sm:text-xl font-black text-slate-800 truncate">Input Absensi Mapel</h1>
+                <h1 class="text-lg sm:text-xl font-black text-slate-800 truncate">{{ ($modePonpes ?? false) ? 'Input Absensi Ponpes' : 'Input Absensi Mapel' }}</h1>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-slate-500 mt-2">
                 <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">
@@ -36,7 +43,7 @@
         </div>
     </div>
 
-    <form action="{{ route('absensi-mapel.store', $jadwal->id) }}" method="POST">
+    <form action="{{ route(($modePonpes ?? false) ? 'guru.ponpes.update' : 'absensi-mapel.store', $jadwal->id) }}" method="POST">
         @csrf
         <input type="hidden" name="tanggal" value="{{ $tanggal }}">
 
@@ -164,7 +171,7 @@
                             @endphp
                             <label class="cursor-pointer select-none">
                                 <input type="radio" name="absensi[{{ $i }}][status]" value="{{ $st }}"
-                                       class="peer sr-only" @checked(($saved?->status ?? null) === $st)
+                                       class="peer sr-only" @checked(old("absensi.$i.status", $saved?->status) === $st)
                                        onchange="hitung()">
                                 <span class="flex items-center justify-center py-2 md:py-1.5 px-1 rounded-xl border border-slate-200 bg-white text-center text-xs font-black text-slate-600 transition-all hover:border-sky-300 active:scale-95 {{ $warna[$st] }}">
                                     {{ $st }}
@@ -176,7 +183,7 @@
 
                     <!-- Keterangan Field -->
                     <div class="md:col-span-3">
-                        <input type="text" name="absensi[{{ $i }}][keterangan]" value="{{ $saved?->keterangan }}"
+                        <input type="text" name="absensi[{{ $i }}][keterangan]" value="{{ old("absensi.$i.keterangan", $saved?->keterangan) }}"
                                placeholder="Keterangan..."
                                class="w-full px-3 py-1.5 md:py-2 bg-slate-50 border border-sky-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-400/30 focus:border-sky-300 transition-all">
                     </div>
@@ -208,7 +215,7 @@
                 @endif
 
                 <div class="flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5 pb-8">
-                    <a href="{{ route('absensi-mapel.index', ['tanggal' => $tanggal]) }}"
+                    <a href="{{ $kembali }}"
                        class="px-5 py-2.5 text-center text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors border border-slate-200 sm:border-transparent">
                         Batal &amp; Kembali
                     </a>

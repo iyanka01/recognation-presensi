@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AbsensiMapel\StoreAbsensiMapelRequest;
+use App\Http\Controllers\Ponpes\Presensi\SesiGuruController;
 use App\Models\JadwalPelajaran;
 use App\Services\AbsensiMapel\AbsensiMapelService;
+use App\Services\Ponpes\Jadwal\JadwalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,8 +21,12 @@ class AbsensiMapelController extends Controller
     }
 
     // Daftar jadwal mengajar guru untuk tanggal terpilih
-    public function index(Request $request)
+    public function index(Request $request, SesiGuruController $ponpes, JadwalService $jadwalPonpes)
     {
+        if ($request->query('mode') === 'ponpes') {
+            return $ponpes->index($request, $jadwalPonpes);
+        }
+
         $guru = Auth::guard('guru')->user();
         $tanggal = $request->query('tanggal', Carbon::today()->toDateString());
 

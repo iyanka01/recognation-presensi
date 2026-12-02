@@ -30,18 +30,23 @@ class StoreAbsensiMapelRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            // Data pembelajaran (jurnal mengajar)
-            'jumlah_jam' => 'required|integer|min:1|max:15',
-            'materi' => 'required|string|max:500',
-            'materi_selanjutnya' => 'nullable|string|max:500',
-            'keterangan_pembelajaran' => 'required|string|max:500',
+        return self::pembelajaranRules() + [
             // Daftar kehadiran siswa
             'tanggal' => 'required|date',
             'absensi' => 'required|array|min:1',
             'absensi.*.siswa_id' => 'required|exists:siswa,id',
             'absensi.*.status' => ['required', Rule::in(self::STATUS)],
             'absensi.*.keterangan' => 'nullable|string|max:255',
+        ];
+    }
+
+    public static function pembelajaranRules(): array
+    {
+        return [
+            'jumlah_jam' => 'required|integer|min:1|max:15',
+            'materi' => 'required|string|max:500',
+            'materi_selanjutnya' => 'nullable|string|max:500',
+            'keterangan_pembelajaran' => 'required|string|max:500',
         ];
     }
 }

@@ -2,14 +2,14 @@
 
 @section('content')
 <div class="space-y-6" x-data="{
-    selectedTarget: '',
+    selectedTarget: @js($fixedTarget ?? ''),
     matrix: {{ json_encode($matrix) }},
     targets: {{ json_encode($allTargets) }},
     hariList: {{ json_encode($hariList) }},
     
     // Modal Tambah State
     modalTambah: false,
-    target_id: 'guru',
+    target_id: @js($fixedTarget ?? 'guru'),
     hari: 'Senin',
     jam_mulai: '06:00',
     jam_terlambat: '07:00',
@@ -42,6 +42,13 @@
     },
 
     openEdit(item, targetName) {
+        if (this.selectedTarget.startsWith('dep_') && item.tipe === 'guru') {
+            this.jam_mulai = item.jam_mulai.substring(0, 5);
+            this.jam_terlambat = item.jam_terlambat.substring(0, 5);
+            this.jam_pulang = item.jam_pulang.substring(0, 5);
+            this.openTambahForDay(this.selectedTarget, item.hari);
+            return;
+        }
         this.editId = item.id;
         this.editHari = item.hari;
         this.editTargetNama = targetName;
@@ -86,6 +93,9 @@
     <!-- Container Utama -->
     <div class="bg-white dark:bg-slate-800 rounded-[7px] border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6">
         
+        @if($fixedTarget)
+            <h2 class="mb-5 text-sm font-bold">{{ $targetDepartemen[0]['nama'] ?? 'Jam Absensi Departemen' }}</h2>
+        @else
         <!-- Target Selector Dropdown dengan Grouping Jelas -->
         <div class="max-w-md mx-auto mb-8 text-center">
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2">
@@ -121,6 +131,8 @@
             <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Silakan pilih Departemen, Guru, atau Kelas pada dropdown di atas untuk melihat dan mengelola jam absensi.</p>
         </div>
 
+        @endif
+
         <!-- Target Terpilih -->
         <div x-show="selectedTarget" style="display: none;" x-transition.opacity>
             
@@ -148,7 +160,7 @@
                             <!-- Badge status aktif/libur -->
                             <span class="text-[10px] font-bold px-1.5 py-0.2 rounded"
                                   :class="matrix[selectedTarget] && matrix[selectedTarget][hari] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-200 text-slate-500 dark:bg-slate-800'"
-                                  x-text="matrix[selectedTarget] && matrix[selectedTarget][hari] ? 'Aktif' : 'Libur'">
+                                  x-text="matrix[selectedTarget] && matrix[selectedTarget][hari] ? (selectedTarget.startsWith('dep_') && matrix[selectedTarget][hari].tipe === 'guru' ? 'Bawaan Pusat' : 'Aktif') : 'Libur'">
                             </span>
                         </div>
                         
@@ -181,7 +193,7 @@
                                         </button>
 
                                         <!-- Tombol Hapus -->
-                                        <form :action="'{{ url('jam-absensi') }}/' + matrix[selectedTarget][hari].id" method="POST" onsubmit="return confirm('Hapus pengaturan jam absensi untuk hari ini (dijadikan libur)?');" class="inline">
+                                        <form x-show="!selectedTarget.startsWith('dep_') || matrix[selectedTarget][hari].tipe !== 'guru'" :action="'{{ url('jam-absensi') }}/' + matrix[selectedTarget][hari].id" method="POST" onsubmit="return confirm('Hapus pengaturan jam absensi untuk hari ini (dijadikan libur)?');" class="inline">
                                             @csrf @method('DELETE')
                                             <button type="submit"
                                                     title="Hapus Jadwal (Jadikan Libur)"
@@ -238,6 +250,9 @@
                     <div class="px-6 py-5 space-y-4">
                         
                         <div class="grid grid-cols-2 gap-3.5">
+                            @if($fixedTarget)
+                                <input type="hidden" name="target_id" value="{{ $fixedTarget }}">
+                            @else
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Absensi <span class="text-rose-500">*</span></label>
                                 <select name="target_id" x-model="target_id" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[7px] text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
@@ -251,6 +266,7 @@
                                     </optgroup>
                                 </select>
                             </div>
+                            @endif
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Hari <span class="text-rose-500">*</span></label>
                                 <select name="hari" x-model="hari" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[7px] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
@@ -276,6 +292,7 @@
                             </div>
                         </div>
 
+                        @unless($fixedTarget)
                         <!-- Opsi Salin Jadwal ke Departemen Lain (Jika Target adalah Departemen) -->
                         <div class="bg-blue-50/60 dark:bg-blue-950/30 p-3.5 rounded-[7px] border border-blue-200 dark:border-blue-800" x-show="target_id.startsWith('dep_')">
                             <label class="flex items-center gap-2 cursor-pointer">
@@ -299,6 +316,7 @@
                             </div>
                         </div>
 
+                        @endunless
                     </div>
                     
                     <!-- Modal Footer -->

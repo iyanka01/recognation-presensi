@@ -1,0 +1,34 @@
+.mapel-page { container-type: inline-size; }
+.mapel-banner {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem;
+    padding: clamp(1.5rem, 3vw, 3rem); margin-bottom: 1.4rem; border-radius: 1.15rem;
+    color: white; background: radial-gradient(ellipse at top right, #387957, transparent 65%), #143e32;
+}
+.mapel-banner h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.8rem); line-height: 1.15; letter-spacing: -.045em; }
+.mapel-banner p { margin: .65rem 0 0; color: #daeade; }
+.mapel-banner dl { display: flex; flex-direction: column-reverse; margin: 0; padding-inline-start: 1.3rem; border-inline-start: 1px solid #ffffff55; }
+.mapel-banner dd { margin: 0; font-size: 2rem; line-height: 1.1; font-weight: 650; }
+.mapel-banner dt { font-size: .85rem; color: #daeade; }
+.mapel-workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr); align-items: start; gap: 1rem; }
+.mapel-catalog, .mapel-add { background: white; border: 1px solid #d3e0d7; border-radius: 1rem; overflow: hidden; }
+.mapel-add, .mapel-toolbar { padding: 1.25rem; }
+.mapel-add { background: linear-gradient(150deg, #eff6ef, white 70%); }
+.mapel-workspace h2 { font-size: 1.15rem; line-height: 1.35; margin: 0 0 1rem; }
+.mapel-toolbar form { display: flex; align-items: center; gap: .5rem; }
+.mapel-toolbar input { flex: 1; min-width: 0; }
+.mapel-results { padding: 0 1.25rem; color: #496253; overflow-wrap: anywhere; }
+.mapel-list { padding: 0; margin: 0; list-style: none; }
+.mapel-list li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .85rem 1.25rem; border-top: 1px solid #e1e9e3; }
+.mapel-name { display: flex; align-items: center; gap: .8rem; flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.mapel-icon { display: grid; flex: none; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: .65rem; background: #edf3e2; color: #486236; font-size: 1.25rem; }
+.mapel-list summary { cursor: pointer; color: #215c42; font-weight: 600; font-size: .88rem; padding: .6rem .15rem; }
+.mapel-list details[open] { width: 100%; }
+.mapel-form { display: grid; gap: .9rem; }
+.mapel-form label { gap: .4rem; font-size: .88rem; }
+.mapel-form button { justify-self: start; }
+.mapel-empty { color: #506559; background: #fafcf9; }
+@container (max-width: 42rem) {
+    .mapel-workspace { grid-template-columns: minmax(0, 1fr); }
+    .mapel-add { grid-row: 1; }
+    .mapel-banner dl { flex-direction: row-reverse; align-items: center; gap: .6rem; border: 0; padding: 0; }
+}

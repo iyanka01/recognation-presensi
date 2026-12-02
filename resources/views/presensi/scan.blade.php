@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ isset($pengaturan) && $pengaturan->nama_lembaga ? $pengaturan->nama_lembaga : 'Mayantara Terminal' }}</title>
+    <title>{{ isset($activeDepartemen) && $activeDepartemen ? $activeDepartemen->nama_departemen : (isset($pengaturan) && $pengaturan->nama_lembaga ? $pengaturan->nama_lembaga : 'Mayantara Terminal') }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -51,15 +51,23 @@
     <!-- Header -->
     <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shrink-0 z-20 relative shadow-sm">
         <div class="flex items-center gap-4">
-            @if(isset($pengaturan) && $pengaturan->logo)
-                <img src="{{ Storage::url($pengaturan->logo) }}" alt="Logo" class="w-12 h-12 object-contain bg-white rounded-[7px] p-1 shadow-sm border border-gray-200">
+            @php
+                $scanLogo = (isset($activeDepartemen) && $activeDepartemen && $activeDepartemen->logo)
+                    ? $activeDepartemen->logo
+                    : (isset($pengaturan) && $pengaturan->logo ? $pengaturan->logo : null);
+                $scanNama = (isset($activeDepartemen) && $activeDepartemen)
+                    ? $activeDepartemen->nama_departemen
+                    : (isset($pengaturan) && $pengaturan->nama_lembaga ? $pengaturan->nama_lembaga : 'Mayantara Terminal');
+            @endphp
+            @if($scanLogo)
+                <img src="{{ Storage::url($scanLogo) }}" alt="Logo" class="w-12 h-12 object-contain bg-white rounded-[7px] p-1 shadow-sm border border-gray-200">
             @else
                 <div class="w-12 h-12 rounded-[7px] bg-blue-600 flex items-center justify-center text-white shadow-sm">
                     <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
                 </div>
             @endif
             <div>
-                <h1 class="text-xl font-bold text-slate-800 tracking-tight">{{ isset($pengaturan) && $pengaturan->nama_lembaga ? $pengaturan->nama_lembaga : 'Mayantara Terminal' }}</h1>
+                <h1 class="text-xl font-bold text-slate-800 tracking-tight">{{ $scanNama }}</h1>
                 <p class="text-xs text-slate-500 font-semibold tracking-wide uppercase mt-0.5">Terminal Kehadiran Otomatis</p>
             </div>
         </div>

@@ -7,6 +7,7 @@ use App\Models\PengaturanLembaga;
 use App\Models\Pengumuman;
 use App\Models\Presensi;
 use App\Models\PresensiMapel;
+use App\Services\Laporan\LaporanService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,7 @@ class SiswaDashboardController extends Controller
     /**
      * Dashboard Utama Portal Siswa & Wali Murid
      */
-    public function index()
+    public function index(LaporanService $laporan)
     {
         $siswa = Auth::guard('siswa')->user();
         if ($siswa->kelas_id) {
@@ -40,6 +41,10 @@ class SiswaDashboardController extends Controller
             ->where('user_id', $siswa->id)
             ->whereBetween('tanggal', [$startOfMonth, $endOfMonth])
             ->get();
+        $presensiBulanIni = $laporan->withMissingAttendance(
+            $presensiBulanIni,
+            $laporan->getHariEfektifDatesByRange(Carbon::parse($startOfMonth), Carbon::parse($endOfMonth))
+        );
 
         $hadir     = $presensiBulanIni->where('status', 'Hadir')->count();
         $terlambat = $presensiBulanIni->where('status', 'Terlambat')->count();
@@ -92,7 +97,7 @@ class SiswaDashboardController extends Controller
     /**
      * Riwayat Lengkap Presensi Harian & Mapel Siswa
      */
-    public function presensi(Request $request)
+    public function presensi(Request $request, LaporanService $laporan)
     {
         $siswa = Auth::guard('siswa')->user();
         if ($siswa->kelas_id) {
@@ -114,6 +119,10 @@ class SiswaDashboardController extends Controller
             ->whereBetween('tanggal', [$dari, $sampai])
             ->orderBy('tanggal', 'desc')
             ->get();
+        $riwayatHarian = $laporan->withMissingAttendance(
+            $riwayatHarian,
+            $laporan->getHariEfektifDatesByRange(Carbon::parse($dari), Carbon::parse($sampai))
+        )->sortByDesc('tanggal')->values();
 
         // Riwayat presensi mata pelajaran (E-KBM)
         $riwayatMapel = PresensiMapel::where('siswa_id', $siswa->id)

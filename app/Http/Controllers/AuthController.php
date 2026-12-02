@@ -159,6 +159,8 @@ class AuthController extends Controller
         Auth::guard('siswa')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/login');
+        $loginRoute = $admin && !$request->routeIs('guru.logout') ? 'admin.login' : 'login';
+
+        return redirect()->route($loginRoute);
     }
 }

@@ -1,0 +1,41 @@
+.kelas-directory { container-type: inline-size; }
+.kelas-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem;
+    padding: clamp(1.5rem, 3vw, 3rem); border-radius: 1.15rem; color: white;
+    background: radial-gradient(ellipse at top right, #35795b 0, transparent 60%), #143e32;
+}
+.kelas-banner h1 { color: inherit; margin: 0; font-size: clamp(1.8rem, 3.2vw, 3rem); line-height: 1.15; letter-spacing: -.045em; }
+.kelas-banner p { margin: .65rem 0 0; color: #d8e9dc; }
+.kelas-totals { display: flex; gap: clamp(.8rem, 2vw, 1.6rem); margin: 0; }
+.kelas-totals div { display: flex; flex-direction: column-reverse; border-left: 1px solid #ffffff40; padding-left: clamp(.7rem, 1.4vw, 1.3rem); }
+.kelas-totals dt { font-size: .8rem; color: #e0eee3; }
+.kelas-totals dd { margin: 0; font-size: 1.85rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kelas-tools { display: flex; flex-wrap: wrap; align-items: start; gap: .75rem; margin: 1.75rem 0 1rem; }
+.kelas-tools h2 { align-self: start; margin: .3rem auto 0 0; font-size: 1.3rem; }
+.kelas-tools h2 span { display: inline-block; vertical-align: middle; font-size: .78rem; padding: .12rem .55rem; border-radius: 1rem; background: #dfebe3; color: #25543d; }
+.kelas-tools form[role=search] { display: flex; align-items: center; gap: .4rem; max-width: 100%; }
+.kelas-tools input[type=search] { width: 12rem; }
+.kelas-directory summary { cursor: pointer; }
+.kelas-directory summary:focus-visible, .kelas-directory a:focus-visible { outline: 3px solid #327957; outline-offset: 2px; }
+.kelas-create summary { list-style: none; text-align: center; }
+.kelas-create summary::-webkit-details-marker { display: none; }
+.kelas-editor { display: grid; gap: .65rem; margin-top: .75rem; }
+.kelas-editor button { justify-self: start; }
+.kelas-create[open] { padding: .75rem; background: white; border: 1px solid #ccdbd2; border-radius: .7rem; }
+.kelas-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,17rem),1fr)); gap: 1rem; align-items: start; padding: 0; margin: 0; list-style: none; }
+.kelas-tile { padding: 1.15rem; background: white; border: 1px solid #d4e1d9; border-radius: .95rem; box-shadow: 0 2px 5px #12392707; }
+.kelas-info { display: flex; align-items: center; gap: .85rem; min-height: 3.5rem; }
+.kelas-emblem { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; background: #e3efe5; border-radius: .85rem; color: #226045; font-size: 1.4rem; }
+.kelas-info h3 { margin: 0; font-size: 1.12rem; line-height: 1.35; color: #19392c; overflow-wrap: anywhere; }
+.kelas-info p { margin: .2rem 0 0; font-size: .88rem; color: #54695c; }
+.kelas-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; justify-content: space-between; border-top: 1px solid #e4ebe6; padding-top: .8rem; margin-top: 1rem; font-size: .88rem; }
+.kelas-actions summary { color: #245f47; padding: .55rem 0; }
+.kelas-actions details[open] { width: 100%; }
+.kelas-empty { padding: 2rem; text-align: center; background: white; border: 1px dashed #b6cdbf; border-radius: .9rem; }
+@container (max-width: 40rem) {
+    .kelas-tools h2 { width: 100%; }
+    .kelas-tools form[role=search] { flex: 1 1 12rem; }
+    .kelas-tools input[type=search] { flex: 1; width: 0; }
+    .kelas-totals { width: 100%; justify-content: space-between; }
+    .kelas-banner { gap: 1.4rem; }
+}

@@ -60,9 +60,7 @@ class CheckGuruAbsensiCommand extends Command
         $startDate = $now->copy()->subDays(30);
 
         // Ambil daftar tanggal efektif 30 hari terakhir (Hari libur mengacu pada setelan aplikasi)
-        $hariLiburs30 = HariLibur::whereBetween('tanggal', [$startDate->toDateString(), $now->toDateString()])
-            ->pluck('tanggal')
-            ->toArray();
+        $hariLiburs30 = HariLibur::getHolidayDatesInRange($startDate, $now);
 
         $effectiveDates30 = [];
         $tempDay = $startDate->copy();

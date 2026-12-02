@@ -31,6 +31,7 @@
                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-xs">
                 </div>
 
+                @if(auth()->guard('web')->user()?->isPusat())
                 <div>
                     <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Departemen</label>
                     <select name="departemen_id" onchange="this.form.submit()"
@@ -43,6 +44,7 @@
                         @endforeach
                     </select>
                 </div>
+                @endif
                 
                 <div>
                     <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Kelas / Rombel</label>

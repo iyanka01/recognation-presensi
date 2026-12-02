@@ -18,6 +18,32 @@ use Tests\TestCase;
 
 class SiswaAndGuruRegressionTest extends TestCase
 {
+    public function test_daily_reports_count_unconfigured_sunday_as_alpa(): void
+    {
+        $laporan = app(\App\Services\Laporan\LaporanService::class);
+        $sunday = '2026-08-16';
+        $this->travelTo(\Carbon\Carbon::parse('2026-08-17'));
+        $filters = ['dari' => $sunday, 'sampai' => $sunday, 'id' => $this->siswa->id];
+
+        $report = $laporan->getRekapLaporan($filters)['laporan'][0];
+        $this->assertSame('Alpa', $report['daily'][$sunday]['status']);
+        $this->assertSame(1, $report['alpa']);
+        $this->assertSame('Alpa', $laporan->getPrintSiswaDetail($filters)['presensi']->first()->status);
+        $this->assertEquals(1, $laporan->exportExcel($filters)['spreadsheet']->getActiveSheet()->getCell('K5')->getValue());
+
+        \App\Models\HariLibur::create([
+            'tipe' => 'hari',
+            'hari' => 'Minggu',
+            'keterangan' => 'Libur mingguan',
+        ]);
+
+        $report = $laporan->getRekapLaporan($filters)['laporan'][0];
+        $this->assertSame('Libur', $report['daily'][$sunday]['status']);
+        $this->assertSame(0, $report['alpa']);
+        $this->assertSame(0, $laporan->getPrintSiswaDetail($filters)['rekap']['alpa']);
+        $this->assertEquals(0, $laporan->exportExcel($filters)['spreadsheet']->getActiveSheet()->getCell('K5')->getValue());
+    }
+
     use RefreshDatabase;
 
     private Siswa $siswa;
@@ -255,6 +281,7 @@ class SiswaAndGuruRegressionTest extends TestCase
 
     public function test_guru_manual_checkin_validates_schedule_and_geofence(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-07 07:00:00'));
         $this->actingAs($this->guru, 'guru');
 
         $hariIni = Carbon::now()->locale('id')->dayName;

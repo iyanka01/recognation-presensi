@@ -178,7 +178,7 @@
     </div>
 
     {{-- KOP SURAT STANDAR --}}
-    @include('components.kop-surat', ['pengaturan' => $lembaga])
+    @include('components.kop-surat', ['pengaturan' => $lembaga, 'activeDepartemen' => $siswa->kelas?->departemen])
 
     {{-- JUDUL DOKUMEN --}}
     <div class="doc-title">

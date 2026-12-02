@@ -27,4 +27,17 @@ class Departemen extends Model
     {
         return $this->hasMany(Kelas::class, 'departemen_id');
     }
+
+    /**
+     * Cek apakah departemen/cabang memiliki koordinat GPS khusus
+     */
+    public function hasCustomLocation(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null;
+    }
+
+    public function gurus()
+    {
+        return $this->belongsToMany(Guru::class, 'departemen_guru', 'departemen_id', 'guru_id')->withTimestamps();
+    }
 }

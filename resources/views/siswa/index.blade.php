@@ -33,7 +33,8 @@
             <div class="space-y-3 flex-1">
                 <!-- BARIS 1: Departemen & Tahun Ajaran -->
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <!-- Dropdown Departemen -->
+                    <!-- Dropdown Departemen (Hanya tampil untuk Admin Pusat) -->
+                    @if(auth()->guard('web')->user()?->isPusat())
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <label class="w-24 text-xs font-bold text-slate-700 whitespace-nowrap">Departemen</label>
                         <select name="departemen_id" onchange="this.form.submit()" class="w-full sm:w-64 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-[7px] text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer shadow-xs">
@@ -45,6 +46,7 @@
                             <option value="all" {{ $selectedDepartemenId === 'all' ? 'selected' : '' }}>-- Semua Departemen --</option>
                         </select>
                     </div>
+                    @endif
 
                     <!-- Tahun Ajaran (Otomatis Aktif) -->
                     <div class="flex items-center gap-2 w-full sm:w-auto sm:ml-4">

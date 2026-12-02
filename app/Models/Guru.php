@@ -27,4 +27,14 @@ class Guru extends Authenticatable
     {
         return $this->hasMany(PeringatanGuru::class, 'guru_id');
     }
+
+    public function departemen()
+    {
+        return $this->belongsTo(Departemen::class, 'departemen_id');
+    }
+
+    public function departemens()
+    {
+        return $this->belongsToMany(Departemen::class, 'departemen_guru', 'guru_id', 'departemen_id')->withTimestamps();
+    }
 }

@@ -13,7 +13,7 @@ class RekapMapelController extends Controller
 {
     public function index(Request $request)
     {
-        $departemenId = $request->query('departemen_id');
+        $departemenId = \App\Services\Security\DepartemenScopeService::resolveDepartemenId($request->query('departemen_id'));
         $kelasId = $request->query('kelas_id');
         $mapelId = $request->query('mapel_id');
         $dari = $request->query('dari', Carbon::now()->startOfMonth()->toDateString());

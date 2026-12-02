@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Guru;
 use App\Models\HariLibur;
-use App\Models\PengaturanJam;
 use App\Models\PengaturanLembaga;
 use App\Models\Presensi;
 use App\Services\Notification\PresensiNotificationService;
@@ -37,9 +36,7 @@ class FaceRecognitionController extends Controller
             ->first();
 
         // Jam sekolah guru dari pengaturan admin
-        $pengaturanJam = PengaturanJam::where('tipe', 'guru')
-            ->where('hari', $hariIni)
-            ->first();
+        $pengaturanJam = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni);
 
         // Cek apakah guru terkunci karena tidak absen pulang hari sebelumnya
         $lockedPresensi = Presensi::where('user_type', 'guru')
@@ -349,6 +346,7 @@ class FaceRecognitionController extends Controller
                 'tipe'      => 'required|in:masuk,pulang',
                 'latitude'  => 'nullable|numeric',
                 'longitude' => 'nullable|numeric',
+                'alasan_pulang_awal' => 'nullable|string|max:500',
             ]);
 
             $guru    = Auth::guard('guru')->user();
@@ -390,8 +388,7 @@ class FaceRecognitionController extends Controller
             }
 
             // Cek pengaturan jam (dengan fallback jika hari belum diatur)
-            $pengaturan = PengaturanJam::where('tipe', 'guru')->where('hari', $hariIni)->first()
-                ?: PengaturanJam::where('tipe', 'guru')->first();
+            $pengaturan = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni);
             if (!$pengaturan) {
                 return response()->json([
                     'success' => false,
@@ -489,14 +486,18 @@ class FaceRecognitionController extends Controller
                     'message' => 'Anda sudah absen pulang hari ini pukul ' . substr($presensi->jam_pulang, 0, 5) . '.',
                 ]);
             }
-            if ($jam < $pengaturan->jam_pulang) {
+            $pulangAwal = $jam < $pengaturan->jam_pulang;
+            $alasan = $request->input('alasan_pulang_awal');
+            if ($pulangAwal && blank($alasan)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Belum waktunya absen pulang. Absen pulang dibuka jam ' . substr($pengaturan->jam_pulang, 0, 5) . '.',
+                    'perlu_alasan_pulang_awal' => true,
+                    'message' => 'Sekarang pukul '.substr($jam, 0, 5).'. Jadwal pulang Anda pukul '.substr($pengaturan->jam_pulang, 0, 5).'.',
                 ]);
             }
 
             $presensi->jam_pulang = $jam;
+            $presensi->alasan_pulang_awal = $pulangAwal ? $alasan : null;
             if (\Illuminate\Support\Facades\Schema::hasColumn('presensi', 'latitude') && $request->filled('latitude')) {
                 $presensi->latitude = $request->latitude;
             }
@@ -506,7 +507,10 @@ class FaceRecognitionController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('presensi', 'distance_meter')) {
                 $presensi->distance_meter = $geoCheck['distance'];
             }
-            $presensi->save();
+            $tersimpan = Presensi::whereKey($presensi->id)->whereNull('jam_pulang')->update($presensi->getDirty());
+            if (!$tersimpan) {
+                return response()->json(['success' => false, 'message' => 'Anda sudah absen pulang hari ini.']);
+            }
 
             // Kirim notifikasi Telegram ke Guru
             $telegramSent = $this->sendTelegramNotification($guru, 'pulang', $jam, $presensi->status, 'Verifikasi Wajah (Dashboard)');
@@ -532,14 +536,28 @@ class FaceRecognitionController extends Controller
      */
     protected function validateGeofence(Request $request): array
     {
-        $lembaga = PengaturanLembaga::first();
-        if (!$lembaga || empty($lembaga->latitude) || empty($lembaga->longitude)) {
-            // Sekolah belum mengatur titik koordinat GPS, izinkan (bypass)
-            return [
-                'valid'    => true,
-                'distance' => null,
-                'error'    => null,
-            ];
+        $guru = Auth::guard('guru')->user();
+        $departemen = $guru?->departemen
+            ?? $guru?->jadwalPelajaran()->with('kelas.departemen')->first()?->kelas?->departemen;
+
+        if ($departemen && $departemen->hasCustomLocation()) {
+            $schoolLat = (float) $departemen->latitude;
+            $schoolLng = (float) $departemen->longitude;
+            $radius    = (float) ($departemen->radius_meter ?: 100);
+        } else {
+            $lembaga = PengaturanLembaga::first();
+            if (!$lembaga || empty($lembaga->latitude) || empty($lembaga->longitude)) {
+                // Sekolah belum mengatur titik koordinat GPS, izinkan (bypass)
+                return [
+                    'valid'    => true,
+                    'distance' => null,
+                    'error'    => null,
+                ];
+            }
+
+            $schoolLat = (float) $lembaga->latitude;
+            $schoolLng = (float) $lembaga->longitude;
+            $radius    = (float) ($lembaga->radius_meter ?: 100);
         }
 
         $userLat = $request->input('latitude');
@@ -552,10 +570,6 @@ class FaceRecognitionController extends Controller
                 'error'    => 'Presensi DITOLAK: Koordinat GPS tidak terdeteksi. Silakan aktifkan izin lokasi (GPS) pada perangkat/browser Anda.',
             ];
         }
-
-        $schoolLat = (float) $lembaga->latitude;
-        $schoolLng = (float) $lembaga->longitude;
-        $radius    = (float) ($lembaga->radius_meter ?: 100);
 
         $distance = $this->calculateDistance((float)$userLat, (float)$userLng, $schoolLat, $schoolLng);
 

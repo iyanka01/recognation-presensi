@@ -66,6 +66,28 @@
                     </select>
                 </div>
 
+                @if(auth()->guard('web')->user()?->isPusat())
+                @php
+                    $selectedDeps = old('departemen_ids', $guru->departemens->pluck('id')->toArray());
+                    if (empty($selectedDeps) && $guru->departemen_id) {
+                        $selectedDeps = [$guru->departemen_id];
+                    }
+                @endphp
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Departemen / Cabang <span class="text-xs text-slate-400 font-normal">(Bisa pilih lebih dari satu; kosongkan jika Pusat / Lintas Cabang)</span></label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 p-3 bg-slate-50 border border-sky-200 rounded-xl">
+                        @foreach($departemens as $dep)
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="departemen_ids[]" value="{{ $dep->id }}"
+                                       {{ in_array($dep->id, $selectedDeps) ? 'checked' : '' }}
+                                       class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                                <span>{{ $dep->kode_departemen }} - {{ $dep->nama_departemen }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap (beserta Gelar) <span class="text-rose-500">*</span></label>
                     <input type="text" name="nama_lengkap" value="{{ old('nama_lengkap', $guru->nama_lengkap) }}" required class="w-full px-4 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 focus:border-sky-400 transition-all">

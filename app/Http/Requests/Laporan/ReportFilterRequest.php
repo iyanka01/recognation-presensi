@@ -18,7 +18,7 @@ class ReportFilterRequest extends FormRequest
             'bulan' => 'nullable|string',
             'dari' => 'nullable|date',
             'sampai' => 'nullable|date',
-            'tipe' => 'nullable|in:siswa,guru,staff',
+            'tipe' => 'nullable|in:siswa,guru,staff,guru_staff',
             'kelas_id' => 'nullable|string',
             'departemen_id' => 'nullable|string',
             'jabatan' => 'nullable|string',

@@ -2,15 +2,25 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-xl font-extrabold text-slate-800 tracking-tight">Input Perizinan</h1>
             <p class="text-sm text-slate-500 mt-1">Catat ketidakhadiran siswa atau guru (Sakit, Izin, Alpa).</p>
         </div>
-        <button @click="$dispatch('open-modal')" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-medium rounded-xl flex items-center gap-2 transition-colors shadow-sm shadow-amber-300/40">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-            Catat Izin Baru
-        </button>
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <form action="{{ route('izin.index') }}" method="GET" class="flex items-center gap-2">
+                <input type="date" name="tanggal" value="{{ $tanggal ?? now()->toDateString() }}"
+                       onchange="this.form.submit()"
+                       class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/30">
+                <button type="submit" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition-colors">
+                    Tampilkan
+                </button>
+            </form>
+            <button @click="$dispatch('open-modal')" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-medium rounded-xl flex items-center gap-2 transition-colors shadow-sm shadow-amber-300/40">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                Catat Izin Baru
+            </button>
+        </div>
     </div>
 
     @if(session('success'))

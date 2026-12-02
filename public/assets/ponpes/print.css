@@ -1,0 +1,38 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 12px/1.4 Arial, sans-serif; color: #111; background: #f1f3f5; }
+.print-document { max-width: 210mm; margin: 1.2rem auto; padding: 12mm; background: #fff; }
+.print-landscape .print-document { max-width: 297mm; padding: 15mm; }
+.print-title { text-align: center; margin: 16px 0 20px; }
+.print-title h2 { margin: 0; font-size: 15px; letter-spacing: .5px; text-transform: uppercase; }
+.print-title p, .print-signatures p { margin: 3px 0; }
+.no-print { margin-bottom: 12px; text-align: right; }
+.no-print button { padding: .5rem .9rem; border: 0; border-radius: .4rem; color: #fff; background: #195c48; cursor: pointer; }
+.no-print button:hover { background: #124a39; }
+.module-panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.module-panel-heading h2 { font-size: 13px; margin: 0 0 5px; }
+.module-panel-heading p { margin: 0 0 8px; }
+.module-count { font-size: 11px; }
+table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+th, td { border: 1px solid #555; padding: 4px 5px; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+thead, tfoot { background: #f1f1f1; font-weight: bold; }
+tbody th small, td small { display: block; font-size: 9px; font-weight: normal; }
+.teaching-number, .attendance-matrix th:not(:first-child), .attendance-matrix td { text-align: center; }
+.teaching-mapel, .attendance-tag { display: inline-block; margin: 0 2px; }
+.attendance-matrix { table-layout: fixed; font-size: 9px; }
+.attendance-matrix tbody th:first-child { width: 15%; }
+.attendance-matrix thead tr:first-child th:first-child { width: 15%; }
+.attendance-matrix th, .attendance-matrix td { padding: 3px 2px; }
+.print-signatures { display: flex; justify-content: flex-end; margin-top: 22px; break-inside: avoid; }
+.print-signatures > div { min-width: 50mm; text-align: center; }
+.print-signatures strong { display: block; margin-top: 38px; text-decoration: underline; }
+.print-period { margin: 0 0 6px; }
+.print-matrix-part + .print-matrix-part { margin-top: 18px; }
+@media print {
+    body { background: white; }
+    .print-document, .print-landscape .print-document { margin: 0; padding: 0; max-width: none; }
+    .no-print { display: none; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    .kop-container { break-inside: avoid; }
+    .print-matrix-part + .print-matrix-part { break-before: page; margin-top: 0; }
+}

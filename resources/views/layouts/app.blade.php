@@ -4,15 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @php
-        $appTitle = (isset($globalLembaga) && $globalLembaga && $globalLembaga->nama_yayasan)
-            ? $globalLembaga->nama_yayasan
-            : ((isset($globalLembaga) && $globalLembaga && $globalLembaga->nama_lembaga)
-                ? $globalLembaga->nama_lembaga
-                : 'Sistem Presensi');
+        $webUser = auth()->guard('web')->user();
+        $activeDep = ($webUser && method_exists($webUser, 'isDepartemen') && $webUser->isDepartemen())
+            ? $webUser->departemen
+            : null;
+
+        $appTitle = $activeDep?->nama_departemen
+            ?: ((isset($globalLembaga) && $globalLembaga && $globalLembaga->nama_yayasan)
+                ? $globalLembaga->nama_yayasan
+                : ((isset($globalLembaga) && $globalLembaga && $globalLembaga->nama_lembaga)
+                    ? $globalLembaga->nama_lembaga
+                    : 'Sistem Presensi'));
     @endphp
     <title>@yield('title', 'Dashboard') - {{ $appTitle }}</title>
     @php
-        $appFavicon = (isset($globalLembaga) && $globalLembaga->logo) ? Storage::url($globalLembaga->logo) : asset('favicon.ico');
+        $brandLogo = $activeDep?->logo ?: ($globalLembaga->logo ?? null);
+        $appFavicon = $brandLogo ? asset('storage/'.$brandLogo) : asset('favicon.ico');
     @endphp
     <link rel="icon" type="image/x-icon" href="{{ $appFavicon }}">
     <link rel="shortcut icon" href="{{ $appFavicon }}">
@@ -60,8 +67,8 @@
             <div class="h-[70px] flex items-center px-4 overflow-hidden border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div class="flex items-center gap-3 min-w-0 w-full">
                     <!-- Logo -->
-                    @if(isset($globalLembaga) && $globalLembaga && $globalLembaga->logo)
-                        <img src="{{ Storage::url($globalLembaga->logo) }}" alt="Logo"
+                    @if($brandLogo)
+                        <img src="{{ asset('storage/'.$brandLogo) }}" alt="Logo"
                              class="w-10 h-10 rounded-[7px] object-contain bg-white dark:bg-slate-800 p-1 shrink-0 border border-slate-200 dark:border-slate-700">
                     @else
                         <div class="w-10 h-10 bg-blue-600 rounded-[7px] flex items-center justify-center shrink-0 text-white font-bold text-lg shadow-sm">
@@ -71,7 +78,7 @@
                     <!-- Name -->
                     <div x-show="sidebarOpen" x-transition:enter="transition-opacity duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" class="min-w-0">
                         <p class="font-bold text-sm leading-tight text-slate-800 dark:text-slate-100 truncate">
-                            {{ (isset($globalLembaga) && $globalLembaga && $globalLembaga->nama_yayasan) ? $globalLembaga->nama_yayasan : (isset($globalLembaga) && $globalLembaga ? $globalLembaga->nama_lembaga : 'Mayantara') }}
+                            {{ $appTitle }}
                         </p>
                         <p class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold tracking-wider uppercase mt-0.5">Sistem Presensi</p>
                     </div>
@@ -98,7 +105,7 @@
 
             <!-- Logout -->
             <div class="p-3 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
-                <form action="{{ route('logout') }}" method="POST">
+                <form action="{{ route($isGuru ? 'guru.logout' : 'admin.logout') }}" method="POST">
                     @csrf
                     <button type="submit"
                             class="flex items-center gap-3 px-3 py-2.5 w-full rounded-[7px] transition-all duration-200 text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-semibold text-sm">
@@ -190,11 +197,13 @@
                             <!-- Menu Options -->
                             <div class="py-1">
                                 @if(!$isGuruTopbar)
+                                    @if($topbarUser && method_exists($topbarUser, 'isPusat') && $topbarUser->isPusat())
                                     <a href="{{ route('pengaturan-lembaga.index') }}" 
                                        class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                                         <i class="ti ti-settings text-base text-slate-400"></i>
                                         <span>Pengaturan Lembaga</span>
                                     </a>
+                                    @endif
                                     <a href="{{ route('pengaturan-akun.index') }}" 
                                        class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                                         <i class="ti ti-user-cog text-base text-slate-400"></i>

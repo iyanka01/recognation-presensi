@@ -3,12 +3,51 @@
 namespace App\Services\Izin;
 
 use App\Models\Presensi;
+use App\Services\Presensi\PresensiAdminService;
+use App\Services\Security\DepartemenScopeService;
+use Illuminate\Database\Eloquent\Builder;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class IzinService
 {
+    public function __construct(private PresensiAdminService $presensiAdmin) {}
+
+    public function getAdminData(?string $tanggal): array
+    {
+        $departemenId = DepartemenScopeService::currentDepartemenId();
+        $siswas = $this->presensiAdmin->siswa($departemenId)->with('kelas')->orderBy('nama_lengkap')->get();
+        $gurus = $this->presensiAdmin->guru($departemenId)->orderBy('nama_lengkap')->get();
+        $izins = $this->adminQuery()
+            ->when($tanggal, fn ($query) => $query->whereDate('tanggal', $tanggal))
+            ->orderByDesc('tanggal')->orderByDesc('created_at')->get();
+
+        return compact('siswas', 'gurus', 'izins', 'tanggal');
+    }
+
+    public function ensureAdminTarget(string $tipe, string $id): void
+    {
+        $departemenId = DepartemenScopeService::currentDepartemenId();
+        $query = match ($tipe) {
+            'siswa' => $this->presensiAdmin->siswa($departemenId),
+            'guru' => $this->presensiAdmin->guru($departemenId),
+            default => abort(404),
+        };
+        $query->findOrFail($id);
+    }
+
+    public function findAdminIzin(string $id): Presensi
+    {
+        return $this->adminQuery()->findOrFail($id);
+    }
+
+    private function adminQuery(): Builder
+    {
+        return $this->presensiAdmin->query(DepartemenScopeService::currentDepartemenId())
+            ->whereIn('status', ['Izin', 'Sakit', 'Alpa', 'Dinas Luar', 'Cuti', 'Dispensasi']);
+    }
+
     /**
      * Memproses pencatatan/pengajuan izin multi-hari (range tanggal).
      * Dapat digunakan oleh Admin, Guru, maupun Siswa.

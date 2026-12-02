@@ -38,6 +38,10 @@ return [
     */
 
     'guards' => [
+        'ponpes' => [
+            'driver' => 'session',
+            'provider' => 'ponpes_admins',
+        ],
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
@@ -70,6 +74,10 @@ return [
     */
 
     'providers' => [
+        'ponpes_admins' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Ponpes\Admin::class,
+        ],
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\AdminUser::class),

@@ -161,13 +161,13 @@
     <div class="footer">
         <div class="signature">
             <p style="margin: 0;">{{ $pengaturan?->tempat ?? 'Tempat' }}, {{ now()->translatedFormat('d F Y') }}</p>
-            <p style="margin: 4px 0 0 0; font-weight: bold;">Kepala Lembaga / Sekolah,</p>
+            <p style="margin: 4px 0 0 0; font-weight: bold;">{{ $activeDepartemen ? 'Kepala '.$activeDepartemen->nama_departemen : 'Kepala Lembaga / Sekolah' }},</p>
             <div class="signature-space"></div>
             <p style="margin: 0; font-weight: bold; text-decoration: underline;">
-                {{ $pengaturan?->nama_kepala ?? $pengaturan?->nama_kepala_sekolah ?? '....................................' }}
+                {{ $activeDepartemen?->kepalaSekolah?->nama_lengkap ?? $pengaturan?->nama_kepala ?? $pengaturan?->nama_kepala_sekolah ?? '....................................' }}
             </p>
             <p style="margin: 2px 0 0 0; font-size: 11px;">
-                NIP: {{ $pengaturan?->nip ?? $pengaturan?->nip_kepala_sekolah ?? '-' }}
+                NIP: {{ $activeDepartemen?->kepalaSekolah?->nip ?? $pengaturan?->nip ?? $pengaturan?->nip_kepala_sekolah ?? '-' }}
             </p>
         </div>
         <div style="clear: both;"></div>

@@ -11,7 +11,17 @@
             <p class="text-sm text-slate-500 mt-1">Pantau kehadiran guru dan siswa setiap harinya.</p>
         </div>
         <div class="flex items-center gap-3 w-full sm:w-auto flex-wrap sm:flex-nowrap">
-            <form action="{{ route('presensi.index') }}" method="GET" class="flex items-center gap-2 w-full sm:w-auto">
+            <form action="{{ route('presensi.index') }}" method="GET" class="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+                @if(auth()->guard('web')->user()?->isPusat())
+                <select name="departemen_id" onchange="this.form.submit()" class="px-3.5 py-2 bg-white border border-gray-200 rounded-[7px] text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors w-full sm:w-auto">
+                    <option value="all">-- Semua Departemen --</option>
+                    @foreach($departemens as $dep)
+                        <option value="{{ $dep->id }}" {{ ($departemenId ?? '') == $dep->id ? 'selected' : '' }}>
+                            {{ $dep->kode_departemen }} - {{ $dep->nama_departemen }}
+                        </option>
+                    @endforeach
+                </select>
+                @endif
                 <input type="date" name="tanggal" value="{{ request('tanggal', $tanggal) }}" class="px-3.5 py-2 bg-white border border-gray-200 rounded-[7px] text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors w-full sm:w-auto">
                 <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-[7px] text-sm flex items-center justify-center gap-2 transition-colors shadow-sm shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
@@ -129,6 +139,12 @@
                                 </span>
                             @else
                                 {{ $p->jam_pulang ?? '-' }}
+                                @if($p->alasan_pulang_awal !== null)
+                                    <details class="mt-1 max-w-xs whitespace-normal break-words text-xs text-amber-800">
+                                        <summary class="cursor-pointer font-semibold">Pulang Lebih Awal</summary>
+                                        <p class="mt-1">{{ $p->alasan_pulang_awal }}</p>
+                                    </details>
+                                @endif
                             @endif
                         </td>
                         <td class="p-4 whitespace-nowrap">

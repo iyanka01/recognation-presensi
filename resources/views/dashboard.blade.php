@@ -48,6 +48,30 @@
         </div>
     </div>
 
+    <!-- Ringkasan Data Master (Siswa & Guru) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-[7px] shadow-[rgba(145,158,171,0.2)_0px_0px_2px_0px,rgba(145,158,171,0.12)_0px_12px_24px_-4px] border-0 border-l-4 border-l-blue-500 p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Siswa</p>
+                <h3 class="text-xl lg:text-2xl font-bold text-slate-800 mt-1">{{ $totalSiswa ?? 0 }}</h3>
+                <span class="inline-flex items-center text-[11px] font-medium text-blue-600 mt-1">Terdaftar Aktif</span>
+            </div>
+            <div class="w-12 h-12 rounded-[7px] bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">
+                <i class="ti ti-school text-2xl"></i>
+            </div>
+        </div>
+        <div class="bg-white rounded-[7px] shadow-[rgba(145,158,171,0.2)_0px_0px_2px_0px,rgba(145,158,171,0.12)_0px_12px_24px_-4px] border-0 border-l-4 border-l-indigo-500 p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Guru &amp; Staff</p>
+                <h3 class="text-xl lg:text-2xl font-bold text-slate-800 mt-1">{{ $totalGuru ?? 0 }}</h3>
+                <span class="inline-flex items-center text-[11px] font-medium text-indigo-600 mt-1">Terdaftar Aktif</span>
+            </div>
+            <div class="w-12 h-12 rounded-[7px] bg-indigo-50 text-indigo-500 flex items-center justify-center shrink-0">
+                <i class="ti ti-users text-2xl"></i>
+            </div>
+        </div>
+    </div>
+
     <!-- Quick Stats Hari Ini (4 Stat Cards) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Hadir -->
@@ -249,7 +273,7 @@
                 <div class="p-5 space-y-4">
                     <div class="flex justify-between items-center pb-3 border-b border-white/10">
                         <span class="text-xs font-medium text-sky-100 uppercase tracking-wider">Versi Aplikasi</span>
-                        <span class="text-xs font-bold text-white bg-white/20 px-2.5 py-1 rounded-[5px]">v1.2.0</span>
+                        <span class="text-xs font-bold text-white bg-white/20 px-2.5 py-1 rounded-[5px]">v1.3.0</span>
                     </div>
                     <div class="flex justify-between items-center pb-3 border-b border-white/10">
                         <span class="text-xs font-medium text-sky-100 uppercase tracking-wider">Waktu Server</span>

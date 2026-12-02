@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/guru.php'));
             Route::middleware('web')->group(base_path('routes/admin.php'));
             Route::middleware('web')->group(base_path('routes/siswa.php'));
+            Route::middleware('web')->group(base_path('routes/ponpes.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -23,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Security Headers OWASP ASVS
         $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
+
+        // Alias middleware khusus Admin Pusat
+        $middleware->alias([
+            'pusat' => \App\Http\Middleware\EnsurePusatAdmin::class,
+        ]);
 
         // Lindungi seluruh endpoint autentikasi dari CSRF, kecualikan hanya route API stateless
         $middleware->validateCsrfTokens(except: [
@@ -33,7 +39,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Jika terjadi error 419 (Page Expired / Token Mismatch), otomatis arahkan kembali ke login dengan pesan ramah
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, $request) {
             if ($e->getStatusCode() === 419) {
-                return redirect('/login')->with('error', 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali.');
+                $login = $request->is('ponpes', 'ponpes/*') ? '/ponpes/login' : '/login';
+                return redirect($login)->with('error', 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali.');
             }
         });
     })->create();

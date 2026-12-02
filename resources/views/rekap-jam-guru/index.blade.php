@@ -55,6 +55,7 @@
     <!-- Filter Rentang Tanggal, Departemen & Guru -->
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
         <form method="GET" action="{{ route('rekap-jam-guru.index') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end">
+            @if(auth()->guard('web')->user()?->isPusat())
             <div>
                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Departemen</label>
                 <select name="departemen_id" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/30">
@@ -64,6 +65,7 @@
                     @endforeach
                 </select>
             </div>
+            @endif
             <div>
                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Dari Tanggal</label>
                 <input type="date" name="dari" value="{{ $dari }}" class="w-full px-3.5 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-400/30">
@@ -143,7 +145,7 @@
                             {{ $r->total_jam }} <span class="text-xs font-semibold text-emerald-600">JP</span>
                         </td>
                         <td class="p-4 text-center">
-                            <a href="{{ route('rekap-jam-guru.print-detail', ['guru_id' => $r->guru->id, 'dari' => $dari, 'sampai' => $sampai]) }}"
+                            <a href="{{ route('rekap-jam-guru.print-detail', ['guru_id' => $r->guru->id, 'departemen_id' => $filterDepartemen, 'dari' => $dari, 'sampai' => $sampai]) }}"
                                target="_blank"
                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-700 text-xs font-bold rounded-lg transition-all"
                                title="Cetak Rincian Jurnal Per Tanggal">

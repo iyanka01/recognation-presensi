@@ -8,6 +8,7 @@ use App\Models\JurnalMengajar;
 use App\Models\Kelas;
 use App\Models\PengaturanLembaga;
 use App\Models\PresensiMapel;
+use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -20,7 +21,7 @@ class MonitoringKBMController extends Controller
         $tanggal = $request->query('tanggal', Carbon::today()->toDateString());
         $hariPilihan = Carbon::parse($tanggal)->locale('id')->dayName;
 
-        $filterDepartemen = $request->query('departemen_id');
+        $filterDepartemen = DepartemenScopeService::resolveDepartemenId($request->query('departemen_id'));
         $filterKelas = $request->query('kelas_id');
         $filterGuru = $request->query('guru_id');
 

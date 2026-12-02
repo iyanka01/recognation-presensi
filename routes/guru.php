@@ -7,6 +7,7 @@ use App\Http\Controllers\GuruIzinController;
 use App\Http\Controllers\GuruInformasiController;
 use App\Http\Controllers\FaceRecognitionController;
 use App\Http\Controllers\GuruPasswordController;
+use App\Http\Controllers\Ponpes\Presensi\SesiGuruController;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,12 +20,17 @@ use App\Http\Controllers\GuruPasswordController;
 */
 
 Route::middleware('auth:guru')->group(function () {
+    Route::post('guru/logout', [\App\Http\Controllers\AuthController::class, 'logout'])->name('guru.logout');
     // Absensi Mata Pelajaran
     Route::get('absensi-mapel', [AbsensiMapelController::class, 'index'])->name('absensi-mapel.index');
     Route::get('absensi-mapel/{id}', [AbsensiMapelController::class, 'show'])
         ->whereUuid('id')->name('absensi-mapel.show');
     Route::post('absensi-mapel/{id}', [AbsensiMapelController::class, 'store'])
         ->whereUuid('id')->name('absensi-mapel.store');
+    Route::get('absensi-mapel/{jadwal}', [SesiGuruController::class, 'edit'])
+        ->whereNumber('jadwal')->name('guru.ponpes.edit');
+    Route::post('absensi-mapel/{jadwal}', [SesiGuruController::class, 'update'])
+        ->whereNumber('jadwal')->name('guru.ponpes.update');
 
     // Jadwal Mengajar Lengkap Guru
     Route::get('guru/jadwal', [GuruJadwalController::class, 'index'])->name('guru.jadwal.index');
