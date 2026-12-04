@@ -1,18 +1,24 @@
-@extends(Auth::guard('guru')->check() ? 'layouts.guru' : 'layouts.app')
+@extends($isGuru ? 'layouts.guru' : 'layouts.app')
 
 @section('title', 'Rekap Absensi Mapel')
 
+@if($isGuru)
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('assets/guru/rekap-mapel.css') }}">
+    @endpush
+@endif
+
 @section('content')
-<div class="space-y-6" x-data="rekapMapelWa()">
+<div class="space-y-6 @if($isGuru) guru-rekap-mapel-view @endif" x-data="rekapMapelWa()">
 
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div class="rekap-mapel-header flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
             <h1 class="text-2xl font-extrabold text-slate-800">Rekap Absensi Mata Pelajaran</h1>
             <p class="text-sm text-slate-500 mt-1">Rekapitulasi kehadiran siswa per mata pelajaran dalam rentang tanggal.</p>
         </div>
         @if($filterKelas)
-        <div class="flex items-center gap-2">
+        <div class="rekap-mapel-actions flex items-center gap-2">
             <!-- Tombol Kirim WhatsApp -->
             <button type="button" @click="openWaModal = true; loadPreview()"
                     class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl flex items-center gap-2 transition-all shadow-sm shadow-emerald-200">
@@ -32,8 +38,8 @@
 
     <!-- Filter -->
     <form method="GET" action="{{ route('rekap-mapel.index') }}"
-          class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-sky-100 p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 items-end">
-        @if(!auth()->guard('web')->user()?->isDepartemen())
+          class="rekap-mapel-filter bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-sky-100 p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 items-end">
+        @if(!$isGuru && !auth()->guard('web')->user()?->isDepartemen())
         <div>
             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Departemen</label>
             <select name="departemen_id" onchange="this.form.submit()" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
@@ -45,8 +51,9 @@
         </div>
         @endif
         <div class="sm:col-span-1 md:col-span-1">
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Kelas</label>
-            <select name="kelas_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
+            <label for="rekap-mapel-kelas" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Kelas</label>
+            <select id="rekap-mapel-kelas" name="kelas_id" required @if($isGuru) onchange="this.form.elements.mapel_id.value = ''; if (this.value) this.form.requestSubmit()" @endif
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
                 <option value="">-- Pilih Kelas --</option>
                 @foreach($kelasList as $k)
                 <option value="{{ $k->id }}" {{ $filterKelas == $k->id ? 'selected' : '' }}>Kelas {{ $k->tingkat }} {{ $k->nama_rombel }}</option>
@@ -54,8 +61,8 @@
             </select>
         </div>
         <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Mapel</label>
-            <select name="mapel_id" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
+            <label for="rekap-mapel-mapel" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Mapel</label>
+            <select id="rekap-mapel-mapel" name="mapel_id" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
                 <option value="">Semua Mapel</option>
                 @foreach($mapels as $m)
                 <option value="{{ $m->id }}" {{ $filterMapel == $m->id ? 'selected' : '' }}>{{ $m->nama_mapel }}</option>
@@ -63,17 +70,19 @@
             </select>
         </div>
         <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Dari</label>
-            <input type="date" name="dari" value="{{ $dari }}" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
+            <label for="rekap-mapel-dari" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Dari</label>
+            <input id="rekap-mapel-dari" type="date" name="dari" value="{{ $dari }}" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
         </div>
         <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Sampai</label>
-            <input type="date" name="sampai" value="{{ $sampai }}" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
+            <label for="rekap-mapel-sampai" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Sampai</label>
+            <input id="rekap-mapel-sampai" type="date" name="sampai" value="{{ $sampai }}" class="w-full px-3 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition-all">
         </div>
         <button type="submit" class="px-4 py-2.5 bg-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm">Tampilkan Rekap</button>
     </form>
 
-    <!-- Tabel Rekap -->
+    @if($isGuru)
+        @include('rekap-mapel.kartu-guru')
+    @else
     <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-sky-100 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -86,6 +95,7 @@
                         <th class="p-4 font-semibold text-center bg-amber-50/40">Sakit</th>
                         <th class="p-4 font-semibold text-center bg-rose-50/40">Alpa</th>
                         <th class="p-4 font-semibold text-center">% Kehadiran</th>
+                        <th scope="col" class="p-4 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-sky-50 text-sm">
@@ -106,10 +116,11 @@
                             <span class="text-slate-400">-</span>
                             @endif
                         </td>
+                        <td class="p-4 text-center">@include('rekap-mapel.cetak-siswa', ['siswaCetak' => $r->siswa])</td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="p-8 text-center text-slate-500">
+                        <td colspan="8" class="p-8 text-center text-slate-500">
                             @if(empty($filterKelas))
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <span class="p-3 bg-sky-50 text-sky-600 rounded-2xl text-xl">ℹ️</span>
@@ -130,6 +141,8 @@
             </table>
         </div>
     </div>
+
+    @endif
 
     <!-- Modal Broadcast Rekap Mapel via WhatsApp -->
     <div x-show="openWaModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">

@@ -8,19 +8,13 @@
     @php
         $kembali = route('absensi-mapel.index', ['tanggal' => $tanggal] + (($modePonpes ?? false) ? ['mode' => 'ponpes'] : []));
     @endphp
-    @if ($modePonpes ?? false)
-        @if (session('success'))<p role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('success') }}</p>@endif
         @if ($errors->any())<ul role="alert" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
-    @endif
 
     <!-- Header -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white/90 backdrop-blur-sm p-4 rounded-2xl border border-sky-100 shadow-sm">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
-                <a href="{{ $kembali }}" class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 hover:bg-sky-100 transition-colors shadow-sm shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
-                </a>
-                <h1 class="text-lg sm:text-xl font-black text-slate-800 truncate">{{ ($modePonpes ?? false) ? 'Input Absensi Ponpes' : 'Input Absensi Mapel' }}</h1>
+                <h1 class="text-lg sm:text-xl font-black text-slate-800 break-words">{{ ($modePonpes ?? false) ? 'Input Absensi Ponpes' : 'Input Absensi Mapel' }}</h1>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-slate-500 mt-2">
                 <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">
@@ -68,7 +62,7 @@
                            value="{{ old('jumlah_jam', $jurnal->jumlah_jam ?? '') }}"
                            placeholder="Misal: 2"
                            class="w-full px-3.5 py-2 sm:py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-400/30 focus:border-violet-400 transition-all @error('jumlah_jam') border-rose-400 bg-rose-50 @enderror">
-                    @error('jumlah_jam')<p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>@enderror
+                    @error('jumlah_jam')<p class="text-[11px] text-rose-700 mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
@@ -78,7 +72,7 @@
                            value="{{ old('keterangan_pembelajaran', $jurnal->keterangan ?? '') }}"
                            placeholder="Misal: KBM berjalan kondusif"
                            class="w-full px-3.5 py-2 sm:py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-400/30 focus:border-violet-400 transition-all @error('keterangan_pembelajaran') border-rose-400 bg-rose-50 @enderror">
-                    @error('keterangan_pembelajaran')<p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>@enderror
+                    @error('keterangan_pembelajaran')<p class="text-[11px] text-rose-700 mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
@@ -87,7 +81,7 @@
                     <textarea name="materi" rows="2" maxlength="500" required
                               placeholder="Materi yang diajarkan hari ini..."
                               class="w-full px-3.5 py-2 sm:py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-400/30 focus:border-violet-400 transition-all @error('materi') border-rose-400 bg-rose-50 @enderror">{{ old('materi', $jurnal->materi ?? '') }}</textarea>
-                    @error('materi')<p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>@enderror
+                    @error('materi')<p class="text-[11px] text-rose-700 mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
@@ -96,7 +90,7 @@
                     <textarea name="materi_selanjutnya" rows="2" maxlength="500"
                               placeholder="Materi lanjutan pertemuan berikutnya..."
                               class="w-full px-3.5 py-2 sm:py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-400/30 focus:border-violet-400 transition-all @error('materi_selanjutnya') border-rose-400 bg-rose-50 @enderror">{{ old('materi_selanjutnya', $jurnal->materi_selanjutnya ?? '') }}</textarea>
-                    @error('materi_selanjutnya')<p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>@enderror
+                    @error('materi_selanjutnya')<p class="text-[11px] text-rose-700 mt-1">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>
@@ -221,7 +215,7 @@
                     </a>
                     <button type="submit"
                             @if(!$canAbsen && !$isWaliKelas) disabled @endif
-                            class="px-6 py-2.5 text-xs sm:text-sm font-black text-white bg-gradient-to-r from-sky-500 to-blue-600 @if(!$canAbsen && !$isWaliKelas) opacity-50 cursor-not-allowed @else hover:from-sky-600 hover:to-blue-700 shadow-md shadow-sky-300/40 hover:-translate-y-0.5 active:scale-95 @endif rounded-xl transition-all flex items-center justify-center gap-2">
+                            class="px-6 py-2.5 text-xs sm:text-sm font-black text-white guru-action-primary @if(!$canAbsen && !$isWaliKelas) opacity-50 cursor-not-allowed @else hover:from-sky-600 hover:to-blue-700 shadow-md shadow-sky-300/40 hover:-translate-y-0.5 active:scale-95 @endif rounded-xl transition-all flex items-center justify-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                         <span>{{ $hasAbsen ? 'Perbarui Absensi Mapel' : 'Simpan Absensi Mapel' }}</span>
                     </button>

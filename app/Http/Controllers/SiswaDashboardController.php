@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Presensi\FilterPresensiSiswaRequest;
 use App\Models\JadwalPelajaran;
 use App\Models\PengaturanLembaga;
 use App\Models\Pengumuman;
@@ -30,6 +31,7 @@ class SiswaDashboardController extends Controller
         // Presensi harian hari ini
         $presensiHariIni = Presensi::where('user_type', 'siswa')
             ->where('user_id', $siswa->id)
+            ->where(fn ($query) => $query->whereNull('status_approval')->orWhere('status_approval', 'approved'))
             ->whereDate('tanggal', $today)
             ->first();
 
@@ -39,6 +41,7 @@ class SiswaDashboardController extends Controller
 
         $presensiBulanIni = Presensi::where('user_type', 'siswa')
             ->where('user_id', $siswa->id)
+            ->where(fn ($query) => $query->whereNull('status_approval')->orWhere('status_approval', 'approved'))
             ->whereBetween('tanggal', [$startOfMonth, $endOfMonth])
             ->get();
         $presensiBulanIni = $laporan->withMissingAttendance(
@@ -75,7 +78,7 @@ class SiswaDashboardController extends Controller
         // Cek apakah siswa belum pernah ganti password (masih default siswa123)
         $needChangePassword = !$siswa->is_password_changed;
 
-        return view('siswa-portal.dashboard', [
+        return view('siswa-portal.beranda.index', [
             'siswa'               => $siswa,
             'presensiHariIni'     => $presensiHariIni,
             'stat'                => [
@@ -97,25 +100,19 @@ class SiswaDashboardController extends Controller
     /**
      * Riwayat Lengkap Presensi Harian & Mapel Siswa
      */
-    public function presensi(Request $request, LaporanService $laporan)
+    public function presensi(FilterPresensiSiswaRequest $request, LaporanService $laporan)
     {
         $siswa = Auth::guard('siswa')->user();
         if ($siswa->kelas_id) {
             $siswa->load('kelas.waliKelas');
         }
 
-        // Filter Rentang Tanggal (default: awal tahun / bulan berjalan s.d hari ini)
-        $dari = $request->query('dari');
-        $sampai = $request->query('sampai');
-
-        if (!$dari || !$sampai) {
-            $dari = Carbon::now()->startOfYear()->toDateString();
-            $sampai = Carbon::now()->toDateString();
-        }
+        [$dari, $sampai] = $request->rentangTanggal();
 
         // Riwayat presensi harian
         $riwayatHarian = Presensi::where('user_type', 'siswa')
             ->where('user_id', $siswa->id)
+            ->where(fn ($query) => $query->whereNull('status_approval')->orWhere('status_approval', 'approved'))
             ->whereBetween('tanggal', [$dari, $sampai])
             ->orderBy('tanggal', 'desc')
             ->get();
@@ -131,7 +128,7 @@ class SiswaDashboardController extends Controller
             ->orderBy('tanggal', 'desc')
             ->get();
 
-        return view('siswa-portal.presensi', [
+        return view('siswa-portal.presensi.index', [
             'siswa'          => $siswa,
             'riwayatHarian'  => $riwayatHarian,
             'riwayatMapel'   => $riwayatMapel,
@@ -144,15 +141,14 @@ class SiswaDashboardController extends Controller
     /**
      * Cetak Laporan Kehadiran EKBM Siswa (Format Resmi Kop & Tanda Tangan)
      */
-    public function cetak(Request $request)
+    public function cetak(FilterPresensiSiswaRequest $request)
     {
         $siswa = Auth::guard('siswa')->user();
         if ($siswa->kelas_id) {
             $siswa->load('kelas.waliKelas');
         }
 
-        $dari = $request->query('dari', Carbon::now()->startOfYear()->toDateString());
-        $sampai = $request->query('sampai', Carbon::now()->toDateString());
+        [$dari, $sampai] = $request->rentangTanggal();
 
         // Ambil data kehadiran E-KBM
         $dataMapel = PresensiMapel::where('siswa_id', $siswa->id)
@@ -163,7 +159,7 @@ class SiswaDashboardController extends Controller
 
         $lembaga = PengaturanLembaga::first();
 
-        return view('siswa-portal.cetak-ekbm', [
+        return view('siswa-portal.presensi.cetak-ekbm', [
             'siswa'     => $siswa,
             'dataMapel' => $dataMapel,
             'dari'      => $dari,
@@ -189,27 +185,35 @@ class SiswaDashboardController extends Controller
     /**
      * Jadwal Pelajaran Mingguan Kelas Siswa
      */
-    public function jadwal()
+    public function jadwal(Request $request)
     {
         $siswa = Auth::guard('siswa')->user();
         if ($siswa->kelas_id) {
             $siswa->load('kelas');
         }
 
-        $hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        $hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
-        $jadwalMingguan = $siswa->kelas_id
+        $hariIni = $hariList[now()->dayOfWeekIso - 1];
+        $hariDipilih = $request->query('hari');
+        if (!in_array($hariDipilih, $hariList, true)) {
+            $hariDipilih = $hariIni;
+        }
+
+        $jadwalHari = $siswa->kelas_id
             ? JadwalPelajaran::where('kelas_id', $siswa->kelas_id)
+                ->where('hari', $hariDipilih)
                 ->with(['mataPelajaran', 'guru'])
                 ->orderBy('jam_mulai')
                 ->get()
-                ->groupBy('hari')
             : collect();
 
-        return view('siswa-portal.jadwal', [
+        return view('siswa-portal.jadwal.index', [
             'siswa'          => $siswa,
             'hariList'       => $hariList,
-            'jadwalMingguan' => $jadwalMingguan,
+            'hariIni'        => $hariIni,
+            'hariDipilih'    => $hariDipilih,
+            'jadwalHari'     => $jadwalHari,
             'lembaga'        => PengaturanLembaga::first(),
         ]);
     }

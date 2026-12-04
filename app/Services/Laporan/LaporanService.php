@@ -349,11 +349,6 @@ class LaporanService
     {
         $id = $filters['id'] ?? null;
         $tipe = $filters['tipe'] ?? 'siswa';
-        $mode = $filters['mode'] ?? 'rentang';
-        $bulan = $filters['bulan'] ?? Carbon::now()->format('Y-m');
-        $dari = $filters['dari'] ?? Carbon::now()->startOfMonth()->toDateString();
-        $sampai = $filters['sampai'] ?? Carbon::now()->toDateString();
-
         $departemenId = DepartemenScopeService::currentDepartemenId();
         if ($tipe === 'siswa') {
             $user = Siswa::with('kelas')
@@ -363,13 +358,36 @@ class LaporanService
             $user = DepartemenScopeService::applyGuruDepartemenFilter(Guru::query(), $departemenId)->findOrFail($id);
         }
 
+        $data = $this->getRekapIndividu($user, $filters);
+
+        $pengaturan = PengaturanLembaga::first();
+        $activeDepartemen = null;
+
+        if ($tipe === 'siswa') {
+            $user->loadMissing('kelas.departemen.kepalaSekolah');
+            $activeDepartemen = $user->kelas?->departemen;
+        } else {
+            $activeDepartemen = Departemen::with('kepalaSekolah')->find(DepartemenScopeService::currentDepartemenId() ?? $user->departemen_id);
+        }
+
+        return $data + compact('user', 'tipe', 'pengaturan', 'activeDepartemen');
+    }
+
+    public function getRekapIndividu(Siswa|Guru $user, array $filters): array
+    {
+        $mode = $filters['mode'] ?? 'rentang';
+        $bulan = $filters['bulan'] ?? Carbon::now()->format('Y-m');
+        $dari = $filters['dari'] ?? Carbon::now()->startOfMonth()->toDateString();
+        $sampai = $filters['sampai'] ?? Carbon::now()->toDateString();
+        $tipe = $user instanceof Siswa ? 'siswa' : 'guru';
+
         $dateRange = $this->resolveDateRange($mode, $bulan, $dari, $sampai);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
         $periodeStr = $dateRange['label'];
 
         $presensi = Presensi::where('user_type', $tipe === 'siswa' ? 'siswa' : 'guru')
-            ->where('user_id', $id)
+            ->where('user_id', $user->id)
             ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('tanggal', 'asc')
             ->get();
@@ -400,17 +418,7 @@ class LaporanService
             'persen' => $persen
         ];
 
-        $pengaturan = PengaturanLembaga::first();
-        $activeDepartemen = null;
-
-        if ($tipe === 'siswa') {
-            $user->loadMissing('kelas.departemen.kepalaSekolah');
-            $activeDepartemen = $user->kelas?->departemen;
-        } else {
-            $activeDepartemen = Departemen::with('kepalaSekolah')->find(DepartemenScopeService::currentDepartemenId() ?? $user->departemen_id);
-        }
-
-        return compact('user', 'tipe', 'bulanStr', 'presensi', 'rekap', 'judul', 'pengaturan', 'activeDepartemen');
+        return compact('bulanStr', 'presensi', 'rekap', 'judul');
     }
 
     /**
@@ -433,7 +441,7 @@ class LaporanService
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $sheet->getStyle('A2')->getFont()->setItalic(true)->setSize(11);
 
-        $headers = ['No', 'Nama Lengkap', 'Identitas (NIS/NIP)'];
+        $headers = ['No', 'Nama Lengkap', 'Identitas (NIS / NRY/NIP)'];
         if ($tipe == 'siswa') {
             $headers[] = 'Kelas / Rombel';
         }

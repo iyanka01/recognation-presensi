@@ -15,7 +15,12 @@ class SesiGuruController extends Controller
 {
     public function index(Request $request, JadwalService $service)
     {
-        $tanggal = $this->tanggal($request);
+        $filters = $request->validate([
+            'tanggal' => 'nullable|date_format:Y-m-d',
+            'tampilan' => 'nullable|in:agenda,kalender',
+        ]);
+        $tanggal = Carbon::parse($filters['tanggal'] ?? today()->toDateString());
+        $akanDatang = $tanggal->isAfter(today());
         $libur = $service->libur($tanggal);
         $jadwal = $libur ? collect() : $service->aktifPada($service->query(), $tanggal)
             ->where('pengajar.guru_id', $request->user('guru')->id)->orderBy('mulai')->get();
@@ -26,11 +31,12 @@ class SesiGuruController extends Controller
         $jumlahSantri = DB::table('ponpes_anggota_kelas')->whereIn('kelas_id', $jadwal->pluck('kelas_id'))
             ->selectRaw('kelas_id, COUNT(*) as jumlah')->groupBy('kelas_id')->pluck('jumlah', 'kelas_id');
         $hari = $tanggal->locale('id')->dayName;
-        $jadwals = $jadwal->map(function ($item) use ($hari, $sudahDiisi, $jumlahAbsen, $jumlahSantri) {
+        $jadwals = $jadwal->map(function ($item) use ($hari, $sudahDiisi, $jumlahAbsen, $jumlahSantri, $akanDatang) {
             $row = $this->formJadwal($item);
             $sesi = $sudahDiisi->get($item->id);
             $row->hari = $hari;
-            $row->can_absen = true;
+            $row->can_absen = !$akanDatang;
+            $row->is_future = $akanDatang;
             $row->total_terisi = $jumlahAbsen->get($sesi, 0);
             $row->total_siswa = $sesi ? $row->total_terisi : $jumlahSantri->get($item->kelas_id, 0);
 
@@ -39,6 +45,7 @@ class SesiGuruController extends Controller
 
         return view('absensi-mapel.index', [
             'jadwals' => $jadwals, 'tanggal' => $tanggal->toDateString(), 'hari' => $hari, 'liburPonpes' => $libur, 'modePonpes' => true,
+            'tampilanPonpes' => $filters['tampilan'] ?? 'agenda',
         ]);
     }
 

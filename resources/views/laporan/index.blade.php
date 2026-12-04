@@ -129,7 +129,7 @@
                         <th class="py-2.5 px-3 font-semibold text-slate-600 border-r border-slate-200" rowspan="2">KELAS</th>
                         <th class="py-2.5 px-3 font-semibold text-slate-600 border-r border-slate-200" rowspan="2">NIS</th>
                         @else
-                        <th class="py-2.5 px-3 font-semibold text-slate-600 border-r border-slate-200" rowspan="2">NIP / NRY</th>
+                        <th class="py-2.5 px-3 font-semibold text-slate-600 border-r border-slate-200" rowspan="2">NRY/NIP</th>
                         @endif
 
                         <!-- Header Span Kolom Tanggal -->

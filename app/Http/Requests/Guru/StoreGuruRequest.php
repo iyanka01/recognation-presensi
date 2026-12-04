@@ -14,7 +14,7 @@ class StoreGuruRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nip' => 'nullable|string|unique:guru,nip',
+            'nip' => 'nullable|string|unique:guru,nip|unique:guru,username',
             'nama_lengkap' => 'required|string',
             'jenis_kelamin' => 'required|in:L,P',
             'agama' => 'required|string',
@@ -28,6 +28,13 @@ class StoreGuruRequest extends FormRequest
             'telegram_chat_id' => 'nullable|string',
             'foto_guru' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'password' => 'nullable|string|min:6',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'nip.unique' => 'NRY/NIP ini sudah digunakan. Jika guru yang sama mengajar di cabang lain, minta Admin Pusat menambahkan cabangnya dari Data Guru.',
         ];
     }
 }

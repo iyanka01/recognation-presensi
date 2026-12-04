@@ -111,7 +111,7 @@
                 <tr>
                     <th rowspan="2" width="3%">No</th>
                     <th rowspan="2">Nama Lengkap</th>
-                    <th rowspan="2" width="10%">Identitas (NIS/NIP)</th>
+                    <th rowspan="2" width="10%">Identitas (NIS / NRY/NIP)</th>
                     @if($tipe == 'siswa')
                     <th rowspan="2" width="8%">Kelas</th>
                     @endif
@@ -135,7 +135,7 @@
                 <tr>
                     <th width="4%">No</th>
                     <th>Nama Lengkap</th>
-                    <th>Identitas (NIS/NIP)</th>
+                    <th>Identitas (NIS / NRY/NIP)</th>
                     @if($tipe == 'siswa')
                     <th>Kelas</th>
                     @endif
@@ -229,7 +229,7 @@
             <p style="margin: 4px 0 0 0; font-weight: bold;">{{ $jabatan }},</p>
             <div class="signature-space"></div>
             <p style="margin: 0; font-weight: bold; text-decoration: underline;">{{ $kepalaNama }}</p>
-            <p style="margin: 2px 0 0 0; font-size: 11px;">NIP: {{ $kepalaNip }}</p>
+            <p style="margin: 2px 0 0 0; font-size: 11px;">NRY/NIP: {{ $kepalaNip }}</p>
         </div>
     </div>
 

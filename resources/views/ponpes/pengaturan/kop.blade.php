@@ -15,7 +15,7 @@
         <div class="fields">
             <label>Nama penandatangan <input name="penandatangan" maxlength="150" value="{{ old('penandatangan', $pengaturan?->penandatangan) }}"></label>
             <label>Jabatan penandatangan <input name="jabatan_penandatangan" maxlength="100" value="{{ old('jabatan_penandatangan', $pengaturan?->jabatan_penandatangan) }}"></label>
-            <label>NIP penandatangan <input name="nip_penandatangan" maxlength="50" value="{{ old('nip_penandatangan', $pengaturan?->nip_penandatangan) }}"></label>
+            <label>NRY/NIP penandatangan <input name="nip_penandatangan" maxlength="50" value="{{ old('nip_penandatangan', $pengaturan?->nip_penandatangan) }}"></label>
         </div>
         @if ($pengaturan?->logo_yayasan)
             <label class="kop-remove-logo"><input type="checkbox" name="hapus_logo_yayasan" value="1"> Hapus logo yayasan</label>

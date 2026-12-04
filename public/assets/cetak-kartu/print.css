@@ -1,0 +1,214 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 20px;
+    font: 14px system-ui, sans-serif;
+    color: #0f172a;
+    background: #f1f5f9;
+}
+
+.print-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 950px;
+    margin: 0 auto 20px;
+}
+
+.print-toolbar h1 { margin: 0; font-size: 20px; }
+.print-toolbar p { flex-basis: 100%; margin: 0; color: #334155; }
+.print-toolbar p[data-error] { color: #9f1239; }
+.print-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.print-actions #unduh-kartu { background: white; color: #1e40af; box-shadow: inset 0 0 0 1px #bfdbfe; }
+.print-toolbar button {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #1e40af;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.print-toolbar button:disabled { opacity: .55; cursor: not-allowed; }
+
+.cards-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5mm;
+}
+
+.id-card {
+    position: relative;
+    width: 54mm;
+    height: 86mm;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 3mm;
+    background: linear-gradient(#172554 0 26%, #eff6ff 26% 100%);
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.tema-kartu {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.id-content {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 21mm minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 1.7mm;
+    height: 100%;
+    padding: 3mm;
+    text-align: center;
+}
+
+.kepala-kartu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8mm;
+    width: 100%;
+    min-height: 9mm;
+    padding: 1.1mm 1.5mm;
+    border-radius: 2mm;
+    background: #172554;
+    color: #fff;
+}
+
+.kepala-kartu-berlogo {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.logo-sekolah {
+    flex: 0 0 7mm;
+    width: 7mm;
+    height: 7mm;
+    padding: .5mm;
+    border-radius: 1.2mm;
+    background: #fff;
+    object-fit: contain;
+}
+
+.nama-lembaga {
+    margin: 0;
+    min-width: 0;
+    font-size: 8pt;
+    font-weight: 750;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.nama-lembaga-panjang { font-size: 6.75pt; }
+
+.bingkai-foto {
+    position: relative;
+    display: grid;
+    width: 17.5mm;
+    height: 21mm;
+    place-items: center;
+    overflow: hidden;
+    border: 2px solid white;
+    border-radius: 2.5mm;
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-size: 20pt;
+    font-weight: 800;
+}
+
+.foto-kartu {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+}
+
+.identitas-kartu {
+    display: grid;
+    align-self: center;
+    justify-items: center;
+    gap: .7mm;
+    width: 100%;
+    min-width: 0;
+    padding: 1.3mm 1.5mm;
+    border-radius: 2mm;
+    background: #fff;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+}
+
+.nama-pemilik {
+    margin: 0;
+    font-size: 9.75pt;
+    font-weight: 800;
+    line-height: 1.13;
+}
+.nama-pemilik-panjang { font-size: 8pt; }
+
+.peran-pemilik {
+    margin: 0;
+    color: #334155;
+    font-size: 7pt;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.nomor-pemilik {
+    margin: 0;
+    padding: .45mm 1.4mm;
+    border-radius: 1mm;
+    background: #eff6ff;
+    color: #172554;
+    font-size: 7.5pt;
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+}
+.nomor-pemilik span { color: #334155; font-size: 7pt; }
+
+.blok-qr {
+    display: grid;
+    justify-items: center;
+    align-self: end;
+    border-radius: 2mm;
+    padding: 1.1mm 1.5mm .8mm;
+    background: #fff;
+}
+
+.qr-kartu {
+    display: grid;
+    place-items: center;
+    width: 21mm;
+    height: 21mm;
+}
+.qr-kartu img, .qr-kartu canvas { width: 76px; height: 76px; max-width: 100%; }
+.contoh-qr { border: 1px dashed #94a3b8; font-size: 8pt; color: #475569; }
+.label-qr { color: #475569; font-size: 6pt; font-weight: 600; }
+
+@media print {
+    @page { size: A4; margin: 10mm; }
+    body { padding: 0; background: white; }
+    .print-toolbar { display: none; }
+    .cards-container { display: block; }
+    .id-card {
+        display: inline-block;
+        vertical-align: top;
+        margin: 0 3mm 3mm 0;
+        border-style: dashed;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

@@ -307,6 +307,7 @@ class PresensiMapelTest extends TestCase
 
     public function test_guru_bisa_input_absen_mata_pelajaran(): void
     {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-07 10:00:00'));
         $guru = $this->buatAkunGuru();
         $this->catatAbsenMasukGuru($guru);
         $this->actingAs($guru, 'guru');
@@ -381,6 +382,7 @@ class PresensiMapelTest extends TestCase
 
     public function test_absensi_bisa_diubah_tanpa_duplikat(): void
     {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-07 10:00:00'));
         $guru = $this->buatAkunGuru();
         $this->catatAbsenMasukGuru($guru);
         $this->actingAs($guru, 'guru');
@@ -454,7 +456,49 @@ class PresensiMapelTest extends TestCase
             ->assertOk()
             ->assertSee('Ani Siswa')
             ->assertSee('100%')
-            ->assertSee('0%');
+            ->assertSee('0%')
+            ->assertSee('Cetak detail kehadiran Ani Siswa');
+
+        $this->get(route('rekap-mapel.print-siswa', [
+            'siswa' => $ani->id, 'kelas_id' => $kelas->id, 'mapel_id' => $jadwal->mata_pelajaran_id,
+            'dari' => $tanggal, 'sampai' => $tanggal,
+        ]))->assertOk()
+            ->assertSeeText('Ani Siswa')->assertDontSeeText('Bani Siswa')
+            ->assertSeeInOrder(['aria-label="Total kehadiran"', '>Jumlah<', '>Hadir<', '>1<', '>Izin<', '>0<', '>Alpa<', '>0<'], false)
+            ->assertViewHas('dataMapel', fn ($rows) => $rows->pluck('status')->all() === ['Hadir']);
+    }
+
+    public function test_rekap_guru_hanya_menghitung_jadwal_miliknya(): void
+    {
+        $guru = $this->buatAkunGuru();
+        $guruLain = $this->buatAkunGuru(['nip' => '222', 'username' => '222']);
+        $kelas = $this->buatKelasDenganSiswa();
+        $kelasLain = Kelas::create(['tingkat' => '11', 'nama_rombel' => 'Kelas Luar']);
+        $mapelLain = MataPelajaran::create(['kode_mapel' => 'BIO', 'nama_mapel' => 'Biologi']);
+        $jadwal = $this->buatJadwal($guru);
+        $jadwalLain = $this->buatJadwal($guruLain, [
+            'mata_pelajaran_id' => $mapelLain->id, 'jam_mulai' => '12:00', 'jam_selesai' => '13:00',
+        ]);
+        $this->buatJadwal($guruLain, ['kelas_id' => $kelasLain->id]);
+        $tanggal = now()->toDateString();
+        foreach ([[$jadwal, 'Hadir'], [$jadwalLain, 'Alpa']] as [$sesi, $status]) {
+            \App\Models\PresensiMapel::create([
+                'jadwal_id' => $sesi->id, 'siswa_id' => $kelas->siswa()->firstOrFail()->id,
+                'tanggal' => $tanggal, 'status' => $status,
+            ]);
+        }
+        $filter = ['kelas_id' => $kelas->id, 'dari' => $tanggal, 'sampai' => $tanggal];
+        $this->actingAs($guru, 'guru');
+        $this->get(route('rekap-mapel.index', $filter))->assertOk()
+            ->assertDontSeeText('Kelas Luar')->assertDontSeeText('Biologi')->assertViewHas('rekap', fn ($rows) => $rows->sum('total') === 1);
+        $this->get(route('rekap-mapel.print', $filter))->assertOk()
+            ->assertViewHas('rekap', fn ($rows) => $rows->sum('total') === 1);
+        $siswaFilter = ['siswa' => $kelas->siswa()->firstOrFail()->id] + $filter;
+        $this->get(route('rekap-mapel.print-siswa', $siswaFilter))->assertOk()
+            ->assertViewHas('dataMapel', fn ($rows) => $rows->pluck('jadwal_id')->all() === [$jadwal->id]);
+        $this->get(route('rekap-mapel.print-siswa', ['kelas_id' => $kelasLain->id] + $siswaFilter))->assertNotFound();
+        $this->get(route('rekap-mapel.print', ['kelas_id' => $kelasLain->id]))->assertNotFound();
+        $this->get(route('rekap-mapel.preview-wa', $filter + ['mapel_id' => $mapelLain->id]))->assertNotFound();
     }
 
     // ==================== AUTO-GENERATE AKUN GURU ====================

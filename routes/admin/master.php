@@ -5,6 +5,7 @@ use App\Http\Controllers\KelasController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\GuruController;
 use App\Http\Controllers\CetakKartuController;
+use App\Http\Controllers\TemplateKartuIdController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\JadwalController;
 
@@ -48,6 +49,11 @@ Route::resource('guru', GuruController::class)->whereUuid('guru')->except(['show
 Route::get('cetak-kartu', [CetakKartuController::class, 'index'])->name('cetak-kartu.index');
 Route::get('cetak-kartu/get-siswa/{kelas_id}', [CetakKartuController::class, 'getSiswa'])->name('cetak-kartu.getSiswa');
 Route::post('cetak-kartu/print', [CetakKartuController::class, 'print'])->name('cetak-kartu.print');
+Route::post('cetak-kartu/template', [TemplateKartuIdController::class, 'store'])->name('cetak-kartu.template.store');
+Route::get('cetak-kartu/template/{id}/gambar', [TemplateKartuIdController::class, 'gambar'])
+    ->whereNumber('id')->name('cetak-kartu.template.gambar');
+Route::get('cetak-kartu/template/{id}/preview', [TemplateKartuIdController::class, 'preview'])
+    ->whereNumber('id')->name('cetak-kartu.template.preview');
 
 // Mata Pelajaran
 Route::resource('mapel', MapelController::class)

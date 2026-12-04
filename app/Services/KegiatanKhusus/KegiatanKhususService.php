@@ -302,7 +302,7 @@ class KegiatanKhususService
                 $waMsg .= "Yth. Orang Tua / Wali Murid,\n";
                 $waMsg .= "Berikut informasi presensi kegiatan ananda:\n\n";
                 $waMsg .= "Nama: *{$user->nama_lengkap}*\n";
-                $waMsg .= "NIS / NIP: {$nomorInduk}\n";
+                $waMsg .= "NIS / NRY/NIP: {$nomorInduk}\n";
                 $waMsg .= "Kelas / Jabatan: {$detailPeserta}\n";
                 $waMsg .= "Kegiatan: *{$kegiatan->nama_kegiatan}* ({$kegiatan->kode_kegiatan})\n";
                 $waMsg .= "Hari, Tanggal: {$tglIndo}\n";

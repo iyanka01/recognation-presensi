@@ -121,6 +121,10 @@ class PonpesTest extends TestCase
 
         $this->actingAs($guruLain, 'guru')->get("/absensi-mapel/{$jadwal}")->assertNotFound();
         $this->actingAs($guru, 'guru')->get('/absensi-mapel?mode=ponpes')->assertOk()->assertSee('Tahfiz');
+        $this->get('/absensi-mapel?mode=ponpes&tampilan=kalender&tanggal=2026-12-13')
+            ->assertOk()->assertSeeText('Desember 2026')->assertSeeText('Tahfiz')
+            ->assertSeeText('Absensi dibuka saat sesi berlangsung.')
+            ->assertDontSee(route('guru.ponpes.edit', [$jadwal, 'tanggal' => '2026-12-13']));
         $this->get('/absensi-mapel')->assertOk()->assertDontSee('Tahfiz')->assertDontSee('name="mode" value="ponpes"', false);
         $this->get('/guru/jadwal')->assertOk()->assertSee(route('absensi-mapel.index', ['mode' => 'ponpes']));
         $this->get("/absensi-mapel/{$jadwal}")->assertOk()->assertSee('Fatimah')

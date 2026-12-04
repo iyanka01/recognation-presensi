@@ -9,8 +9,11 @@ use App\Models\JadwalPelajaran;
 use App\Models\JurnalMengajar;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\PengaturanJam;
 use App\Models\Presensi;
+use App\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -47,6 +50,97 @@ class MultiDepartemenTest extends TestCase
             'role'          => 'departemen',
             'departemen_id' => $this->depA->id,
         ]);
+    }
+
+    public function test_admin_departemen_can_remove_own_schedule_and_return_to_central_schedule(): void
+    {
+        $jamPusat = PengaturanJam::create([
+            'tipe' => 'guru', 'hari' => 'Senin', 'jam_mulai' => '06:00',
+            'jam_terlambat' => '07:00', 'jam_pulang' => '14:00',
+        ]);
+        $jamCabang = PengaturanJam::create([
+            'tipe' => 'departemen', 'departemen_id' => $this->depA->id, 'hari' => 'Senin',
+            'jam_mulai' => '06:30', 'jam_terlambat' => '07:30', 'jam_pulang' => '14:30',
+        ]);
+        $target = 'dep_'.$this->depA->id;
+        $this->actingAs($this->adminDepA, 'web');
+        $this->get(route('jam-absensi.index'))->assertOk()->assertSeeText('Hapus')
+            ->assertViewHas('matrix', fn ($matrix) => $matrix[$target]['Senin']->id === $jamCabang->id);
+
+        $this->delete(route('jam-absensi.destroy', $jamPusat->id))->assertForbidden();
+        $this->delete(route('jam-absensi.destroy', $jamCabang->id))->assertRedirect(route('jam-absensi.index'));
+        $this->assertDatabaseMissing('pengaturan_jams', ['id' => $jamCabang->id]);
+
+        $this->get(route('jam-absensi.index'))->assertOk()
+            ->assertViewHas('matrix', fn ($matrix) => $matrix[$target]['Senin']->id === $jamPusat->id);
+    }
+
+    public function test_tambah_dan_impor_guru_cabang_tercatat_di_departemen_yang_sama_di_pusat(): void
+    {
+        $luar = Departemen::create(['kode_departemen' => 'LUAR', 'nama_departemen' => 'Cabang Luar', 'tingkatan' => 'SMA']);
+        $dataGuru = [
+            'nip' => '00025', 'nama_lengkap' => 'Guru Baru Cabang', 'jenis_kelamin' => 'L',
+            'agama' => 'Islam', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '1990-01-01', 'jabatan' => 'Guru',
+        ];
+        $guruLuar = Guru::create(array_replace($dataGuru, [
+            'nip' => '00029', 'nama_lengkap' => 'Guru Tetap Luar', 'departemen_id' => $luar->id,
+        ]));
+
+        $this->actingAs($this->adminDepA, 'web');
+        $this->post(route('guru.store'), $dataGuru + ['departemen_ids' => [$luar->id]])
+            ->assertRedirect(route('guru.index'));
+        $baru = Guru::where('nip', '00025')->firstOrFail();
+        $this->assertSame($this->depA->id, $baru->departemen_id);
+        $this->assertSame([$this->depA->id], $baru->departemens()->pluck('departemen.id')->all());
+        $this->post(route('guru.store'), $dataGuru)
+            ->assertSessionHasErrors(['nip' => 'NRY/NIP ini sudah digunakan. Jika guru yang sama mengajar di cabang lain, minta Admin Pusat menambahkan cabangnya dari Data Guru.']);
+
+        $csv = "NRY/NIP,Nama,L/P,Agama,Tempat,Tanggal,Jabatan,HP\n"
+            ."00026,Guru Impor Cabang,L,Islam,Bandung,1990-01-01,Guru,\n"
+            ."00029,Nama Tidak Boleh Diubah,L,Islam,Bandung,1990-01-01,Guru,\n"
+            ."00025,Guru Baru Cabang Diperbarui,L,Islam,Bandung,1990-01-01,Guru,";
+        $this->post(route('guru.import'), [
+            'departemen_id' => $luar->id, 'file_import' => UploadedFile::fake()->createWithContent('guru.csv', $csv),
+        ])->assertSessionHas('success');
+        $impor = Guru::where('nip', '00026')->firstOrFail();
+        $this->assertSame($this->depA->id, $impor->departemen_id);
+        $this->assertSame([$this->depA->id], $impor->departemens()->pluck('departemen.id')->all());
+        $this->assertSame('Guru Baru Cabang Diperbarui', $baru->fresh()->nama_lengkap);
+        $this->assertSame('Guru Tetap Luar', $guruLuar->fresh()->nama_lengkap);
+        $this->assertSame($luar->id, $guruLuar->fresh()->departemen_id);
+
+        $this->actingAs($this->pusat, 'web')->get(route('guru.index', ['departemen_id' => $this->depA->id]))
+            ->assertOk()->assertSeeText('Guru Impor Cabang')->assertSeeText('Guru Baru Cabang Diperbarui')->assertDontSeeText('Guru Tetap Luar');
+    }
+
+    public function test_impor_siswa_cabang_memakai_kelas_sendiri_dan_melindungi_siswa_cabang_lain(): void
+    {
+        $luar = Departemen::create(['kode_departemen' => 'LUAR', 'nama_departemen' => 'Cabang Luar', 'tingkatan' => 'SMA']);
+        $kelasLuar = Kelas::create(['tingkat' => '7', 'nama_rombel' => '7A', 'departemen_id' => $luar->id]);
+        $siswaLuar = Siswa::create([
+            'nis' => '0039', 'nisn' => '00939', 'nama_lengkap' => 'Siswa Tetap Luar', 'kelas_id' => $kelasLuar->id,
+            'agama' => 'Islam', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2013-01-01',
+        ]);
+        $this->actingAs($this->adminDepA, 'web');
+        $this->post(route('siswa.store'), [
+            'nis' => '0040', 'nama_lengkap' => 'Siswa Salah Cabang', 'kelas_id' => $kelasLuar->id,
+            'jenis_kelamin' => 'L', 'agama' => 'Islam', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2013-01-01',
+        ])->assertSessionHasErrors('kelas_id');
+
+        $csv = "NIS,NISN,Nama,L/P,Agama,Tempat,Tanggal,Kelas,HP\n"
+            ."0031,00931,Siswa Impor Cabang,L,Islam,Bandung,2013-01-01,7A,\n"
+            ."0039,00939,Nama Tidak Boleh Diubah,L,Islam,Bandung,2013-01-01,7B,";
+        $this->post(route('siswa.import'), [
+            'departemen_id' => $luar->id, 'file_import' => UploadedFile::fake()->createWithContent('siswa.csv', $csv),
+        ])->assertRedirect(route('siswa.index', ['departemen_id' => $this->depA->id]))->assertSessionHas('success');
+        $impor = Siswa::where('nis', '0031')->firstOrFail();
+        $this->assertSame($this->depA->id, $impor->kelas->departemen_id);
+        $this->assertSame('Siswa Tetap Luar', $siswaLuar->fresh()->nama_lengkap);
+        $this->assertSame($kelasLuar->id, $siswaLuar->fresh()->kelas_id);
+        $this->assertDatabaseMissing('kelas', ['departemen_id' => $this->depA->id, 'nama_rombel' => '7B']);
+
+        $this->actingAs($this->pusat, 'web')->get(route('siswa.index', ['departemen_id' => $this->depA->id]))
+            ->assertOk()->assertSeeText('Siswa Impor Cabang')->assertDontSeeText('Siswa Tetap Luar');
     }
 
     public function test_pengaturan_kop_mengikuti_akun_departemen(): void
@@ -94,6 +188,32 @@ class MultiDepartemenTest extends TestCase
             ->assertOk()->assertViewHas('totalJam', 2)->assertSeeText('Materi Unit A')->assertDontSeeText('Materi Unit B');
     }
 
+    public function test_cetak_mapel_per_siswa_mengikuti_departemen_admin(): void
+    {
+        $depB = Departemen::create([
+            'kode_departemen' => 'SMA', 'nama_departemen' => 'SMA Cabang B', 'tingkatan' => 'SMA',
+        ]);
+        $filters = ['departemen_id' => $depB->id, 'dari' => '2026-12-01', 'sampai' => '2026-12-05'];
+        $this->actingAs($this->adminDepA, 'web');
+
+        foreach ([$this->depA, $depB] as $departemen) {
+            $kelas = Kelas::create([
+                'tingkat' => '8', 'nama_rombel' => '8A', 'departemen_id' => $departemen->id,
+            ]);
+            $siswa = Siswa::create([
+                'nis' => $departemen->kode_departemen, 'nama_lengkap' => 'Siswa ' . $departemen->kode_departemen,
+                'kelas_id' => $kelas->id, 'agama' => 'Islam', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2013-01-01',
+            ]);
+            $params = ['siswa' => $siswa->id, 'kelas_id' => $kelas->id] + $filters;
+            $response = $this->get(route('rekap-mapel.print-siswa', $params));
+            if ($departemen->is($this->depA)) {
+                $response->assertOk()->assertSeeText($siswa->nama_lengkap);
+            } else {
+                $response->assertNotFound();
+            }
+        }
+    }
+
     public function test_aksi_log_presensi_dibatasi_ke_departemen_admin(): void
     {
         $depB = Departemen::create([
@@ -113,6 +233,9 @@ class MultiDepartemenTest extends TestCase
         }
         [$sendiri, $luar] = $records;
         $this->actingAs($this->adminDepA, 'web');
+        $this->get(route('presensi.index', ['tanggal' => '2026-12-01']))
+            ->assertOk()->assertSeeText('Guru SMP')->assertDontSeeText('Guru SMA')
+            ->assertSeeText('Buka Kunci')->assertDontSee('name="departemen_id"', false);
         $this->postJson(route('presensi.process'), ['qr_code' => $luar->user_id])
             ->assertJson(['success' => false, 'message' => 'Data tidak ditemukan di sistem.']);
         $this->post(route('presensi.unlock', $luar->id))->assertNotFound();
@@ -158,6 +281,24 @@ class MultiDepartemenTest extends TestCase
         $this->assertSame('pending', $izinLuar->fresh()->status_approval);
         $this->post(route('izin.store'), $payload + ['user_id' => 'guru|'.$sendiri->id])->assertRedirect(route('izin.index'));
         $this->assertDatabaseHas('presensi', ['user_id' => $sendiri->id, 'status' => 'Sakit', 'status_approval' => 'approved']);
+        $kelas = Kelas::create(['tingkat' => '7', 'nama_rombel' => '7A', 'departemen_id' => $this->depA->id]);
+        $siswa = Siswa::create([
+            'nis' => 'IZIN001', 'nama_lengkap' => 'Siswa Uji Izin', 'kelas_id' => $kelas->id,
+            'agama' => 'Islam', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2013-01-01',
+        ]);
+        $izinSiswa = Presensi::create([
+            'user_type' => 'siswa', 'user_id' => $siswa->id, 'tanggal' => $tanggal,
+            'status' => 'Izin', 'status_approval' => 'pending',
+        ]);
+        $tautanSiswa = ['tipe' => 'siswa', 'tanggal' => $tanggal];
+        $this->get(route('izin.index', $tautanSiswa))->assertOk()
+            ->assertSeeText('Siswa Uji Izin')->assertDontSeeText('Guru SMP');
+        $this->get(route('izin.index', ['tipe' => 'pegawai', 'tanggal' => $tanggal]))->assertOk()
+            ->assertSeeText('Guru SMP')->assertDontSeeText('Siswa Uji Izin')->assertDontSeeText('Guru SMA');
+        $this->post(route('izin.approve', ['id' => $izinSiswa->id, 'tipe' => 'pegawai']))->assertNotFound();
+        $this->post(route('izin.approve', ['id' => $izinSiswa->id, 'tipe' => 'siswa']))
+            ->assertRedirect(route('izin.index', $tautanSiswa));
+        $this->assertSame('approved', $izinSiswa->fresh()->status_approval);
         $this->get(route('laporan.index', ['tipe' => 'guru_staff', 'dari' => $tanggal, 'sampai' => $tanggal]))
             ->assertOk()->assertViewHas('laporan', fn ($rows) => count($rows) === 1 && $rows[0]['sakit'] === 1);
         $this->actingAs($this->pusat, 'web')->post(route('izin.approve', $izinLuar->id))->assertRedirect();

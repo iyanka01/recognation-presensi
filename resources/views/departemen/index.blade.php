@@ -161,7 +161,7 @@
                             <td class="py-3.5 px-4">
                                 @if($d->kepalaSekolah)
                                     <span class="font-semibold text-slate-800 block">{{ $d->kepalaSekolah->nama_lengkap }}</span>
-                                    <span class="text-[10px] text-slate-400 font-mono">NIP: {{ $d->kepalaSekolah->nip ?? '-' }}</span>
+                                    <span class="text-[10px] text-slate-400 font-mono">NRY/NIP: {{ $d->kepalaSekolah->nip ?? '-' }}</span>
                                 @else
                                     <span class="text-slate-400 italic">Belum diatur</span>
                                 @endif
@@ -253,7 +253,7 @@
                         <select name="kepala_sekolah_id" x-model="editData.kepala_sekolah_id" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer">
                             <option value="">-- Pilih Guru Sebagai Kepala Sekolah --</option>
                             @foreach($gurus as $g)
-                                <option value="{{ $g->id }}">{{ $g->nama_lengkap }} ({{ $g->nip ?? 'Tanpa NIP' }})</option>
+                                <option value="{{ $g->id }}">{{ $g->nama_lengkap }} ({{ $g->nip ?? 'Tanpa NRY/NIP' }})</option>
                             @endforeach
                         </select>
                     </div>

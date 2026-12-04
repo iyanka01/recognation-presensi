@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'Master Jabatan Pegawai')
+@section('title', 'Data Jabatan')
 
 @section('content')
-<div class="space-y-6" x-data="{
+<div class="mx-auto max-w-7xl space-y-5" x-data="{
     openModal: false,
     isEdit: false,
     editData: {
@@ -37,17 +37,11 @@
     }
 }">
 
-    <!-- Top Action Bar -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <h2 class="text-xl font-bold text-slate-800">Master Jabatan Pegawai</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola daftar jabatan untuk Pendidik (Guru) dan Tenaga Kependidikan (Staff).</p>
-        </div>
-        <button type="button" @click="openCreate()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-[7px] flex items-center gap-2 transition-all shadow-sm">
-            <i class="ti ti-plus text-base"></i>
-            Tambah Jabatan
+    <x-admin.page-header judul="Data Jabatan" deskripsi="Kelola jabatan untuk guru dan tenaga kependidikan." ikon="ti-briefcase">
+        <button type="button" @click="openCreate()" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-blue-950 hover:bg-blue-50">
+            <i class="ti ti-plus" aria-hidden="true"></i> Tambah Jabatan
         </button>
-    </div>
+    </x-admin.page-header>
 
     <!-- Alert Success / Error -->
     @if(session('success'))
@@ -63,78 +57,7 @@
     </div>
     @endif
 
-    <!-- Table List -->
-    <div class="bg-white rounded-[7px] border border-slate-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                    <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                        <th class="py-3 px-4 w-12 text-center">No</th>
-                        <th class="py-3 px-4">Nama Jabatan</th>
-                        <th class="py-3 px-4">Kategori Pegawai</th>
-                        <th class="py-3 px-4 text-center">Urutan</th>
-                        <th class="py-3 px-4 text-center">Jumlah Pegawai</th>
-                        <th class="py-3 px-4">Keterangan</th>
-                        <th class="py-3 px-4 text-center w-28">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                    @forelse($jabatans as $idx => $j)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="py-3 px-4 text-center text-slate-400">{{ $jabatans->firstItem() + $idx }}</td>
-                            <td class="py-3 px-4 font-bold text-slate-800">{{ $j->nama_jabatan }}</td>
-                            <td class="py-3 px-4">
-                                @if($j->kategori === 'guru')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                        <i class="ti ti-school text-xs"></i>
-                                        Pendidik (Guru)
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                        <i class="ti ti-briefcase text-xs"></i>
-                                        Tenaga Kependidikan (Staff)
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="py-3 px-4 text-center font-mono text-slate-600">{{ $j->urutan }}</td>
-                            <td class="py-3 px-4 text-center">
-                                <span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-slate-700 font-mono">
-                                    {{ $j->gurus_count }} orang
-                                </span>
-                            </td>
-                            <td class="py-3 px-4 text-slate-500">{{ $j->keterangan ?: '-' }}</td>
-                            <td class="py-3 px-4 text-center">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <button type="button" @click="openEdit({{ json_encode($j) }})" class="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 transition-colors" title="Edit">
-                                        <i class="ti ti-edit text-sm"></i>
-                                    </button>
-                                    <form action="{{ route('jabatan.destroy', $j->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus jabatan ini?')" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="p-1.5 rounded-md hover:bg-rose-50 text-rose-600 transition-colors" title="Hapus">
-                                            <i class="ti ti-trash text-sm"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">
-                                <i class="ti ti-briefcase-off text-2xl mb-1 block"></i>
-                                Belum ada data jabatan.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if($jabatans->hasPages())
-        <div class="px-4 py-3 border-t border-slate-100">
-            {{ $jabatans->links() }}
-        </div>
-        @endif
-    </div>
+    @include('jabatan.tabel')
 
     <!-- Modal Form (Tambah / Edit) -->
     <div x-show="openModal" 

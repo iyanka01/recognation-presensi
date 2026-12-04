@@ -120,7 +120,7 @@
         <thead>
             <tr>
                 <th style="width: 35px;">No</th>
-                <th style="width: 100px;">NIS / NIP</th>
+                <th style="width: 100px;">NIS / NRY/NIP</th>
                 <th>Nama Lengkap</th>
                 <th style="width: 60px;">Tipe</th>
                 <th style="width: 130px;">Kelas / Jabatan</th>
@@ -167,7 +167,7 @@
                 {{ $activeDepartemen?->kepalaSekolah?->nama_lengkap ?? $pengaturan?->nama_kepala ?? $pengaturan?->nama_kepala_sekolah ?? '....................................' }}
             </p>
             <p style="margin: 2px 0 0 0; font-size: 11px;">
-                NIP: {{ $activeDepartemen?->kepalaSekolah?->nip ?? $pengaturan?->nip ?? $pengaturan?->nip_kepala_sekolah ?? '-' }}
+                NRY/NIP: {{ $activeDepartemen?->kepalaSekolah?->nip ?? $pengaturan?->nip ?? $pengaturan?->nip_kepala_sekolah ?? '-' }}
             </p>
         </div>
         <div style="clear: both;"></div>

@@ -1,0 +1,139 @@
+.guru-portal-tab svg { width: 1.25rem; height: 1.25rem; }
+.guru-portal-nav {
+    position: fixed;
+    z-index: 40;
+    inset: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid #d6e5df;
+    background: #fff;
+    box-shadow: 0 -4px 24px #07493214;
+}
+.guru-portal-nav-inner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 28rem; margin: auto; }
+.guru-portal-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: end;
+    gap: .2rem;
+    min-height: 4rem;
+    padding: .3rem .15rem .45rem;
+    color: #475569;
+    font-size: .66rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
+}
+.guru-portal-tab-icon { display: grid; place-items: center; min-width: 2.1rem; height: 1.9rem; border-radius: .65rem; }
+.guru-portal-tab:hover, .guru-portal-tab[aria-current] { color: #076348; }
+.guru-portal-tab[aria-current] .guru-portal-tab-icon { background: #def3e9; }
+.guru-portal-tab-primary .guru-portal-tab-icon,
+.guru-portal-tab-primary[aria-current] .guru-portal-tab-icon {
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 50%;
+    background: #087755;
+    color: white;
+}
+.guru-portal-tab-primary[aria-current] .guru-portal-tab-icon { outline: 2px solid #087755; outline-offset: 2px; }
+.guru-portal-header a:focus-visible, .guru-portal-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.safe-bottom { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+@media (prefers-reduced-motion: reduce) { .page-content { animation: none; } }
+
+.guru-portal-header {
+    background: radial-gradient(ellipse at 88% 140%, #199369 0, transparent 58%),
+        linear-gradient(110deg, #063d2c, #075a3c);
+}
+.guru-portal-tab { font-size: .67rem; }
+.guru-portal-tab-primary .guru-portal-tab-icon,
+.guru-portal-tab-primary[aria-current] .guru-portal-tab-icon {
+    margin-top: -.65rem;
+    border: 2px solid white;
+    box-shadow: 0 0 0 2px #a6d9be, 0 4px 10px #07493230;
+}
+body.guru-beranda-page {
+    min-height: 100vh;
+    background: linear-gradient(#07563c 0, #086144 16.5rem, #ecf5f0 16.5rem, #f8faf9 100%);
+}
+.guru-beranda-jam {
+    display: flex;
+    align-items: center;
+    gap: clamp(.65rem, 3vw, 1rem);
+    padding: .75rem clamp(.75rem, 4vw, 1.15rem);
+    border: 1px solid #438a70;
+    border-radius: 1rem;
+    background: linear-gradient(115deg, #074332, #11654a);
+    color: #fff;
+    box-shadow: 0 4px 12px #04352522;
+}
+.guru-jam-ikon { display: grid; place-items: center; flex: none; width: 2.65rem; height: 2.65rem; border: 1px solid #ffffff40; border-radius: .8rem; background: #ffffff18; }
+.guru-jam-ikon img { filter: brightness(0) invert(1); }
+.guru-jam-isi { min-width: 0; }
+.guru-jam-waktu { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+.guru-beranda-jam #live-clock-guru { color: #fff; font-size: clamp(1.32rem, 6vw, 1.9rem); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.guru-jam-zona { color: #d5f1e5; font-size: .67rem; font-weight: 750; letter-spacing: .06em; }
+.guru-beranda-jam time { display: block; color: #e6f5ed; font-size: .75rem; margin-top: .15rem; }
+.guru-beranda-pintasan { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .5rem; text-align: center; }
+.guru-beranda-pintasan a {
+    position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: center;
+    min-width: 0; min-height: 5.1rem; gap: .36rem; padding: .55rem .16rem .45rem;
+    border: 1px solid #d8e7de; border-radius: .85rem; background: white;
+    box-shadow: 0 2px 5px #123e2d0a;
+    color: #173a2e; font-size: .72rem; font-weight: 750; line-height: 1.2;
+    transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+.guru-pintasan-ikon { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: .65rem; background: #ecf6ef; }
+.guru-pintasan-ikon img { display: block; object-fit: contain; }
+.guru-pintasan-label { display: grid; place-items: center; align-self: stretch; overflow-wrap: anywhere; }
+.guru-beranda-pintasan a:hover { border-color: #86bba0; background: #f4faf6; box-shadow: 0 3px 8px #123e2d12; }
+.guru-beranda-pintasan a:active { background: #e2f2e9; }
+.guru-beranda-pintasan a img, .guru-beranda-berita img { filter: invert(25%) sepia(59%) saturate(933%) hue-rotate(116deg) brightness(96%) contrast(91%); }
+.guru-pintasan-aktif { position: absolute; top: .38rem; right: .45rem; width: .48rem; height: .48rem; border-radius: 50%; background: #178654; }
+.guru-beranda-berita { display: flex; align-items: flex-start; gap: .65rem; padding: .75rem; border: 1px solid #d2e8d9; border-radius: .75rem; background: #e7f4ed; color: #193e31; }
+.guru-beranda-berita img { flex: none; margin-top: .12rem; }
+.guru-beranda-berita h2 { font-size: .75rem; font-weight: 800; }
+.guru-beranda-berita p { margin: .12rem 0; font-size: .76rem; overflow-wrap: anywhere; }
+.guru-beranda-berita a { color: #176346; font-size: .71rem; font-weight: 750; }
+.guru-beranda-berita a:hover { text-decoration: underline; }
+.guru-beranda a:focus-visible { outline: 2px solid #218057; outline-offset: 2px; }
+@media (max-width: 300px) { .guru-beranda-pintasan { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+.guru-beranda-profil { overflow: hidden; border-radius: .95rem; border: 1px solid #dcebe2; background: white; box-shadow: 0 4px 12px #124b3310; }
+.guru-beranda-profil > .guru-beranda-jam,
+.guru-beranda-profil > .portal-profil { border: 0; border-radius: 0; box-shadow: none; }
+.guru-beranda-presensi-isi { padding: .75rem .9rem .9rem; border-top: 1px solid #e5efe9; }
+.guru-beranda-jam-kerja { font-size: .72rem; color: #50685b; display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .5rem; justify-content: space-between; }
+.guru-beranda-jam-kerja strong { color: #1b6147; font-variant-numeric: tabular-nums; }
+.guru-beranda-progres { display: block; width: 100%; height: .32rem; margin: .3rem 0 .65rem; accent-color: #087c50; }
+.guru-beranda-aksi { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; scroll-margin: 1rem; }
+.guru-beranda-aksi > * { min-width: 0; min-height: 2.65rem; padding-inline: .35rem; }
+.guru-beranda-aksi > button:focus-visible { outline: 2px solid #218057; outline-offset: 2px; }
+
+.guru-portal {
+    --guru-ink: #17382d;
+    --guru-muted: #4d655a;
+    --guru-green: #116246;
+    --guru-green-hover: #0a4935;
+    --guru-line: #cfe2d6;
+    --guru-surface: #edf6f0;
+    color: var(--guru-ink);
+    min-height: 100vh;
+}
+body.guru-portal:not(.guru-beranda-page) { background: #f3f8f4; }
+.guru-page-intro { padding: .9rem 1rem; border: 1px solid var(--guru-line); border-radius: .85rem; background: var(--guru-surface); }
+.guru-page-intro h1, .guru-judul-kembali { font-size: 1rem; line-height: 1.3; font-weight: 800; color: var(--guru-ink); overflow-wrap: anywhere; }
+.guru-page-intro p { margin-top: .25rem; font-size: .8rem; color: var(--guru-muted); }
+.guru-kembali { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border: 1px solid var(--guru-line); border-radius: .65rem; background: white; color: var(--guru-green); }
+.guru-kembali:hover, .guru-action-secondary:hover { background: #dfefe5; }
+.guru-filter-chips { display: flex; flex-wrap: wrap; gap: .38rem; }
+.guru-filter-chips a, .guru-action-secondary { background: white; color: var(--guru-green); border: 1px solid var(--guru-line); }
+.guru-filter-chips a { padding: .4rem .65rem; border-radius: .55rem; font-size: .76rem; font-weight: 700; }
+.guru-filter-chips a[aria-current], .guru-action-primary { background: var(--guru-green); color: white; }
+.guru-filter-chips a:hover:not([aria-current]) { background: var(--guru-surface); }
+.guru-action-primary { background-image: none; }
+.guru-action-primary:hover:not(:disabled) { background: var(--guru-green-hover); }
+.guru-scan-heading { background: linear-gradient(120deg,#12503b,#217b56); }
+.guru-rekap-mapel-view h1 { color: var(--guru-ink); font-size: 1.22rem; }
+.guru-rekap-mapel-view h1 + p { color: var(--guru-muted); }
+.guru-rekap-mapel-view form button[type=submit] { background: var(--guru-green); color: white; }
+.guru-portal :where(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid #25815c; outline-offset: 2px; }
+.guru-portal :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select, textarea) { font-size: max(1rem, 16px); }

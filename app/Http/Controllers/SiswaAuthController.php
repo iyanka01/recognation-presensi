@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PengaturanLembaga;
+
 use App\Models\Siswa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 class SiswaAuthController extends Controller
 {
     /**
-     * Tampilkan halaman login khusus Siswa & Wali Murid
+     * Arahkan tautan lama ke halaman login utama.
      */
     public function showLoginForm()
     {
@@ -19,11 +19,7 @@ class SiswaAuthController extends Controller
             return redirect()->route('siswa.dashboard');
         }
 
-        $lembaga = PengaturanLembaga::first();
-
-        return view('siswa-portal.login', [
-            'lembaga' => $lembaga,
-        ]);
+        return redirect()->route('login', ['role' => 'siswa']);
     }
 
     /**
@@ -92,6 +88,6 @@ class SiswaAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('siswa.login')->with('success', 'Anda telah berhasil keluar dari portal siswa.');
+        return redirect()->route('login', ['role' => 'siswa'])->with('success', 'Anda telah berhasil keluar dari portal siswa.');
     }
 }

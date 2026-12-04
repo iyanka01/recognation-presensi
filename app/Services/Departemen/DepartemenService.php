@@ -3,6 +3,7 @@
 namespace App\Services\Departemen;
 
 use App\Models\Departemen;
+use App\Models\TemplateKartuId;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -60,7 +61,9 @@ class DepartemenService
             Storage::disk('public')->delete($departemen->logo);
         }
 
+        $gambarTemplate = TemplateKartuId::where('departemen_id', $departemen->id)->pluck('gambar')->all();
         $departemen->delete();
+        Storage::disk('local')->delete($gambarTemplate);
 
         return [
             'success' => true,

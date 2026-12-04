@@ -1,0 +1,100 @@
+.guru-portal-header {
+    background: linear-gradient(115deg, #063f32, #09714f);
+    color: #fff;
+    padding: env(safe-area-inset-top, 0px) 1rem 0;
+}
+.guru-portal-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 26rem;
+    min-height: 4.25rem;
+    margin: auto;
+}
+.guru-portal-brand { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.guru-portal-brand strong { display: block; font-size: .95rem; }
+.guru-portal-brand small { display: block; color: #c4eadd; font-size: .72rem; overflow-wrap: anywhere; }
+.guru-portal-mark, .guru-portal-information {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.65rem;
+    height: 2.65rem;
+    border: 1px solid #ffffff45;
+    border-radius: .8rem;
+    background: #ffffff16;
+}
+.guru-portal-mark img { width: 2rem; height: 2rem; object-fit: contain; border-radius: .4rem; background: white; }
+.guru-portal-header svg { width: 1.25rem; height: 1.25rem; }
+.guru-portal-information:hover, .guru-portal-information[aria-current] { background: #ffffff32; }
+body.portal-bersama:is(.guru-portal, .siswa-portal) {
+    --portal-teks: #18382c;
+    --portal-sekunder: #485f54;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: .875rem;
+    color: var(--portal-teks);
+    background: #f0f6f2;
+}
+
+.portal-bersama main h1:not([class*="text-white"]) { font-size: 1rem; line-height: 1.3; }
+.portal-bersama main h2:not([class*="text-white"]) { font-size: .9rem; line-height: 1.35; }
+.portal-bersama main :where(h1, h2, h3, p) { overflow-wrap: anywhere; }
+.portal-bersama main :where(.text-slate-500, .text-slate-600, .text-slate-400) { color: var(--portal-sekunder); }
+.portal-bersama .safe-bottom { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+
+.portal-profil {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: start;
+    gap: .7rem;
+    padding: .9rem;
+    border: 1px solid #d2e5da;
+    border-radius: .95rem;
+    background: white;
+    box-shadow: 0 4px 12px #124b3310;
+}
+.portal-avatar {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    overflow: hidden;
+    border-radius: .8rem;
+    background: #116246;
+    color: white;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+.portal-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.portal-profil h1 { color: var(--portal-teks); font-weight: 800; }
+.portal-detail { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.portal-detail span { border-radius: .5rem; padding: .18rem .4rem; background: #e8f4ec; color: #1c5b42; font-size: .7rem; font-weight: 650; overflow-wrap: anywhere; }
+.portal-profil-aksi { grid-column: 2; }
+.portal-profil-tombol {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 2.75rem;
+    padding: .4rem .7rem;
+    border: 1px solid #cfe2d6;
+    border-radius: .7rem;
+    background: #edf6f0;
+    color: #116246;
+    font-size: .75rem;
+    font-weight: 750;
+    cursor: pointer;
+}
+.portal-profil-tombol:hover { background: #dcefe4; }
+.portal-profil-aksi form:focus-within label { outline: 2px solid #116246; outline-offset: 2px; }
+.portal-bersama :is(.guru-beranda-pintasan, .siswa-pintasan) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portal-bersama :is(.guru-beranda-pintasan, .siswa-pintasan) a { min-height: 4.65rem; font-size: .7rem; color: var(--portal-teks); }
+.portal-bersama :is(.guru-portal-nav, .siswa-nav) { border-top: 1px solid #cfe2d6; box-shadow: 0 -4px 24px #07493214; }
+.portal-bersama :is(.guru-portal-nav-inner, .siswa-nav > div) { padding: .28rem; gap: .2rem; }
+.portal-bersama :is(.guru-portal-tab, .siswa-nav a) {
+    justify-content: center; min-height: 3.65rem; gap: .24rem; padding: .2rem;
+    border-radius: .6rem; color: var(--portal-sekunder); font-size: .65rem; font-weight: 700;
+}
+.portal-bersama :is(.guru-portal-tab, .siswa-nav a)[aria-current],
+.portal-bersama :is(.guru-portal-tab, .siswa-nav a):hover { background: #e1f1e7; color: #124e36; }
+.portal-bersama .guru-portal-tab-icon { min-width: 1.25rem; height: 1.25rem; background: none; }

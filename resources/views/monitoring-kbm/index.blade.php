@@ -164,7 +164,7 @@
                     </div>
                     <div class="min-w-0">
                         <p class="text-xs font-bold text-slate-700 truncate">{{ $j->guru?->nama_lengkap ?? 'Guru Pengajar' }}</p>
-                        <p class="text-[10px] text-slate-400">NIP: {{ $j->guru?->nip ?? '-' }}</p>
+                        <p class="text-[10px] text-slate-400">NRY/NIP: {{ $j->guru?->nip ?? '-' }}</p>
                     </div>
                 </div>
 

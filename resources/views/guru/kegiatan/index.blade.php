@@ -6,29 +6,10 @@
 @section('content')
 <div class="space-y-4 pb-8">
 
-    <!-- Hero Card Modern (Tema Emerald Elegan Senada Portal Guru) -->
-    <div class="bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-900 rounded-[28px] p-5 text-white shadow-xl shadow-emerald-950/20 relative overflow-hidden border border-emerald-500/30">
-        <!-- Background Ornaments -->
-        <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-emerald-400/20 rounded-full blur-xl pointer-events-none"></div>
-
-        <div class="relative z-10 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-                <div class="w-13 h-13 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center text-white shrink-0 shadow-md">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white backdrop-blur-sm mb-1 uppercase tracking-wider">
-                        Terminal Guru
-                    </span>
-                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">Presensi Kegiatan Siswa</h2>
-                    <p class="text-xs text-emerald-100/90 mt-0.5 truncate">Pindai kartu barcode QR siswa untuk kegiatan khusus</p>
-                </div>
-            </div>
-        </div>
-    </div>
+    <header class="guru-page-intro">
+        <h1>Presensi Kegiatan Siswa</h1>
+        <p>Pilih kegiatan untuk membuka pemindai kehadiran.</p>
+    </header>
 
     <!-- Section Title & Counter -->
     <div class="flex items-center justify-between px-1.5 pt-1">
@@ -57,7 +38,7 @@
                         {{ $k->status }}
                     </span>
                 </div>
-                <span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
+                <span class="text-[11px] font-semibold text-slate-600 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
                     {{ $k->mode_absen }}
                 </span>
             </div>
@@ -98,7 +79,7 @@
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <span class="text-slate-400 text-[11px] block">Sasaran Peserta:</span>
+                        <span class="text-slate-600 text-[11px] block">Sasaran Peserta:</span>
                         <span class="font-extrabold text-emerald-800 text-xs">
                             {{ $k->sasaran_label }}
                         </span>
@@ -116,7 +97,7 @@
             <!-- Footer Action: Total Kehadiran & Tombol Buka Kamera Scanner -->
             <div class="pt-1 flex items-center justify-between gap-3">
                 <div>
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kehadiran</span>
+                    <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Kehadiran</span>
                     <span class="text-base font-black text-emerald-700">{{ $k->total_hadir ?? 0 }} <span class="text-xs font-semibold text-slate-500">Siswa</span></span>
                 </div>
 

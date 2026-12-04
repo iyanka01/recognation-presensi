@@ -265,22 +265,19 @@ class SiswaController extends Controller
 
     public function import(Request $request)
     {
-        // Pastikan departemen sudah ada di sistem
-        $totalDepartemen = \App\Models\Departemen::count();
-        if ($totalDepartemen === 0) {
-            return redirect()->route('siswa.index')->with('error', 'Departemen / Unit Sekolah belum dibuat. Silakan tambahkan Departemen terlebih dahulu di menu Pengaturan > Departemen sebelum mengimpor data siswa.');
-        }
+        $scope = DepartemenScopeService::currentDepartemenId();
+        abort_unless($scope || $request->user('web')->isPusat(), 403);
 
-        $request->validate([
-            'departemen_id' => 'required|exists:departemen,id',
-            'file_import' => 'required|file|mimes:xlsx,xls,csv,txt|max:8192'
+        $data = $request->validate([
+            'departemen_id' => $scope ? 'exclude' : 'required|uuid|exists:departemen,id',
+            'file_import' => 'required|file|mimes:xlsx,xls,csv,txt|max:8192',
         ], [
-            'departemen_id.required' => 'Pilih Departemen / Unit Sekolah terlebih dahulu sebelum mengimpor siswa.',
-            'departemen_id.exists'   => 'Departemen yang dipilih tidak valid.',
-            'file_import.required'   => 'File Excel/CSV wajib diunggah.',
+            'departemen_id.required' => 'Pilih departemen tujuan sebelum mengimpor siswa.',
+            'departemen_id.exists' => 'Departemen yang dipilih tidak valid.',
+            'file_import.required' => 'File Excel/CSV wajib diunggah.',
         ]);
 
-        $departemenId = $request->input('departemen_id');
+        $departemenId = $scope ?? $data['departemen_id'];
 
         $file = $request->file('file_import');
         $filePath = $file->getRealPath();
@@ -352,6 +349,7 @@ class SiswaController extends Controller
         $suksesBaru = 0;
         $suksesUpdate = 0;
         $gagal = 0;
+        $konflik = 0;
 
         // Tambah batas eksekusi & memori agar tidak timeout saat data banyak
         @set_time_limit(300);
@@ -359,6 +357,8 @@ class SiswaController extends Controller
 
         // Pre-hash password satu kali di luar loop untuk menghemat waktu CPU 95%+
         $defaultPasswordHash = \Illuminate\Support\Facades\Hash::make('siswa123');
+
+        $tahunAjaranId = \App\Models\TahunAjaran::active()->value('id');
 
         // Pre-load semua kelas milik departemen terpilih ke memori (key: nama_rombel lowercase & trim)
         $kelasList = Kelas::where('departemen_id', $departemenId)->get()->keyBy(function($item) {
@@ -392,6 +392,16 @@ class SiswaController extends Controller
 
                     $nisn = $nisn === '' ? null : $nisn;
                     $noHp = $noHp === '' ? null : $noHp;
+
+                    $byNis = $nis !== '' ? Siswa::where('nis', $nis)->lockForUpdate()->first() : null;
+                    $byNisn = $nisn !== null ? Siswa::where('nisn', $nisn)->lockForUpdate()->first() : null;
+                    $existing = $byNis ?? $byNisn;
+                    if (($byNis && $byNisn && $byNis->id !== $byNisn->id)
+                        || ($scope && $existing && $existing->kelas?->departemen_id !== $scope)) {
+                        $konflik++;
+                        $gagal++;
+                        continue;
+                    }
 
                     // Parsing Tanggal Lahir (Mendukung DD-MM-YYYY misal: 07-07-2002, DD/MM/YYYY, maupun YYYY-MM-DD)
                     $parsedTanggal = \Carbon\Carbon::now()->format('Y-m-d');
@@ -433,19 +443,11 @@ class SiswaController extends Controller
                                 'departemen_id' => $departemenId
                             ],
                             [
-                                'tingkat'       => $detectedTingkat
+                                'tingkat'       => $detectedTingkat,
+                                'tahun_ajaran_id' => $tahunAjaranId
                             ]
                         );
                         $kelasList->put($keyKelas, $kelas);
-                    }
-
-                    // Cari existing siswa untuk update: cek NIS dulu, jika tidak ada cek NISN
-                    $existing = null;
-                    if (!empty($nis)) {
-                        $existing = Siswa::where('nis', $nis)->first();
-                    }
-                    if (!$existing && !empty($nisn)) {
-                        $existing = Siswa::where('nisn', $nisn)->first();
                     }
 
                     $siswaData = [
@@ -488,12 +490,19 @@ class SiswaController extends Controller
 
         $totalProses = $suksesBaru + $suksesUpdate;
         $msg = "Import selesai! Total diproses: {$totalProses} ({$suksesUpdate} data diperbarui, {$suksesBaru} data baru ditambahkan). Dilewati/Gagal: {$gagal} baris.";
+        if ($konflik) {
+            $msg .= " {$konflik} baris dilewati karena NIS/NISN tidak cocok atau siswa terdaftar di departemen lain.";
+        }
+
         return redirect()->route('siswa.index', ['departemen_id' => $departemenId])->with('success', $msg);
     }
 
     public function printIdCard($id)
     {
-        $user = Siswa::findOrFail($id);
+        $scope = DepartemenScopeService::currentDepartemenId();
+        $user = Siswa::with('kelas.departemen')
+            ->when($scope, fn ($query) => $query->whereHas('kelas', fn ($kelas) => $kelas->where('departemen_id', $scope)))
+            ->findOrFail($id);
         $type = 'siswa';
         return view('id-card', compact('user', 'type'));
     }

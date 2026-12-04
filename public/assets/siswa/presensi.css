@@ -1,0 +1,11 @@
+.siswa-presensi { display: grid; gap: .85rem; }
+.siswa-presensi-tab { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; padding:.3rem; border:1px solid #d2e6d9; border-radius:.8rem; background:white; }
+.siswa-presensi-tab button { min-height:2.55rem; border-radius:.55rem; color:#225542; font-size:.86rem; font-weight:750; cursor:pointer; }
+.siswa-presensi-tab button[aria-pressed=true] { background:#176346; color:white; }
+.siswa-presensi-tanggal { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.siswa-presensi-tanggal > div { min-width:0; }
+.siswa-presensi-tanggal label { display:block; margin-bottom:.3rem; color:#36594a; font-size:.74rem; font-weight:700; }
+.siswa-presensi-tanggal input { min-width:0; font-size:1rem; }
+.siswa-presensi-baris { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem .65rem; }
+.siswa-presensi-baris > div:first-child { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
+@media (max-width:340px) { .siswa-presensi-tanggal { grid-template-columns:minmax(0,1fr); } }

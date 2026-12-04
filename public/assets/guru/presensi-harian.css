@@ -1,0 +1,42 @@
+.guru-presensi-harian { display: grid; gap: 1rem; }
+.guru-presensi-ringkasan, .guru-presensi-riwayat { border-radius: 1rem; padding: 1rem; }
+.guru-presensi-ringkasan { color: #123e30; background: linear-gradient(125deg,#d9f2e5,#edf8f2); border: 1px solid #c7e5d4; overflow-wrap: anywhere; }
+.guru-presensi-heading h1 { font-size: 1.25rem; font-weight: 750; color: var(--guru-ink); }
+.guru-presensi-heading p { font-size: .82rem; color: #536a60; }
+.guru-presensi-ringkasan dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; margin: .8rem 0; }
+.guru-presensi-ringkasan dl div { border-radius: .65rem; padding: .65rem; background: #fff; }
+.guru-presensi-ringkasan dt { font-size: .76rem; }
+.guru-presensi-ringkasan dd { font-size: 1.32rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.guru-presensi-ringkasan details { margin-top: .5rem; font-size: .8rem; }
+.guru-presensi-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
+.guru-presensi-links a { display: inline-block; border-radius: .5rem; padding: .52rem .65rem; background: white; color: #18533e; font-size: .75rem; font-weight: 700; }
+.guru-presensi-links a:hover { background: #e0f1e7; }
+.guru-presensi-riwayat { background: white; border: 1px solid var(--guru-line); color: #203c30; }
+.guru-presensi-riwayat h2 { margin-bottom: .35rem; font-size: .94rem; font-weight: 750; }
+.guru-presensi-riwayat li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem; padding: .55rem 0; border-bottom: 1px solid #e5ede8; font-size: .81rem; font-variant-numeric: tabular-nums; }
+.guru-presensi-riwayat li:last-child { border-bottom: 0; }
+.guru-presensi-riwayat small { display: block; color: #4e6659; font-size: .72rem; }
+
+.guru-presensi-riwayat ul { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .22rem; margin-top: .55rem; }
+.guru-presensi-riwayat li, .guru-presensi-riwayat li:last-child {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .2rem;
+    padding: .35rem .1rem; border: 1px solid #e0ebe4; border-radius: .48rem; background: #f5f9f6; font-size: .66rem;
+}
+.guru-presensi-riwayat li[aria-current] { border-color: #8bc7a6; background: #e1f4e8; }
+.guru-presensi-riwayat time { white-space: nowrap; color: #436254; font-size: .57rem; }
+.guru-presensi-tanda { display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: #deeee3; color: #166347; font-weight: 800; }
+.guru-presensi-rincian { margin-top: .7rem; font-size: .76rem; }
+.guru-presensi-rincian summary { cursor: pointer; color: #245c43; font-weight: 700; }
+.guru-presensi-rincian p { display: flex; justify-content: space-between; padding: .25rem 0; }
+
+
+.guru-presensi-ringkasan h2 { font-size: 1rem; font-weight: 750; }
+.guru-presensi-links a:first-child { background: var(--guru-green); color: white; }
+.guru-presensi-links a:first-child:hover { background: var(--guru-green-hover); }
+.guru-presensi-metrik { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; margin: 0; }
+.guru-presensi-metrik div, .guru-presensi-status { padding: .75rem; border-radius: .8rem; border: 1px solid var(--guru-line); background: #fff; color: #203c30; }
+.guru-presensi-metrik dt { color: #4c6659; font-size: .73rem; }
+.guru-presensi-metrik dd { margin-top: .15rem; font-size: .82rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.guru-presensi-status h2 { font-size: .9rem; font-weight: 750; }
+.guru-presensi-status > p { display: inline-block; margin-top: .35rem; padding: .15rem .55rem; border-radius: 1rem; background: #e7f3eb; color: #225a43; font-size: .75rem; font-weight: 750; }
+.guru-presensi-status details { margin-top: .5rem; font-size: .8rem; overflow-wrap: anywhere; }

@@ -87,7 +87,7 @@
 
             <!-- Navigation -->
             <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1 scrollbar-hide">
-            @php($isGuru = \Illuminate\Support\Facades\Auth::guard('guru')->check())
+            @php($isGuru = auth()->getDefaultDriver() === 'guru' && auth()->guard('guru')->check())
 
             @if($isGuru)
                 {{-- Menu Khusus Guru --}}
@@ -97,6 +97,7 @@
                 @include('layouts.partials.sidebar.admin.utama')
                 @include('layouts.partials.sidebar.admin.master')
                 @include('layouts.partials.sidebar.admin.perizinan')
+                @include('layouts.partials.sidebar.admin.pelanggaran')
                 @include('layouts.partials.sidebar.admin.laporan')
                 @include('layouts.partials.sidebar.admin.pengaturan')
             @endif
@@ -113,6 +114,7 @@
                         <span x-show="sidebarOpen" class="text-sm font-semibold text-left">Keluar</span>
                     </button>
                 </form>
+                <p x-show="sidebarOpen" class="mt-1 px-3 text-xs text-slate-500 dark:text-slate-400">Versi {{ config('app.version') }}</p>
             </div>
         </aside>
 
@@ -156,8 +158,8 @@
                     <div class="hidden md:block w-px h-7 bg-slate-200 dark:bg-slate-800"></div>
 
                     <!-- User info + avatar with Interactive Dropdown (Setting & Keluar) -->
-                    @php($topbarUser = \Illuminate\Support\Facades\Auth::guard('guru')->check() ? \Illuminate\Support\Facades\Auth::guard('guru')->user() : auth()->user())
-                    @php($isGuruTopbar = \Illuminate\Support\Facades\Auth::guard('guru')->check())
+                    @php($topbarUser = auth()->user())
+                    @php($isGuruTopbar = $isGuru)
                     <div class="relative" x-data="{ userMenuOpen: false }">
                         <button @click="userMenuOpen = !userMenuOpen"
                                 @click.away="userMenuOpen = false"
@@ -210,7 +212,7 @@
                                         <span>Pengaturan Akun</span>
                                     </a>
                                 @else
-                                    <a href="{{ route('guru.profil.index') }}" 
+                                    <a href="{{ route('guru.akun') }}"
                                        class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                                         <i class="ti ti-user text-base text-slate-400"></i>
                                         <span>Profil Saya</span>

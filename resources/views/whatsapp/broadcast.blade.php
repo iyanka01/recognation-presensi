@@ -512,7 +512,7 @@
                                         </div>
                                         <div>
                                             <div class="font-bold text-slate-800">{{ $g->nama_lengkap }}</div>
-                                            <div class="text-[10px] text-slate-400 font-mono">{{ $g->nip ?: 'NIP: -' }}</div>
+                                            <div class="text-[10px] text-slate-400 font-mono">{{ $g->nip ?: 'NRY/NIP: -' }}</div>
                                         </div>
                                     </div>
                                 </td>

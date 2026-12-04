@@ -80,6 +80,7 @@
                 <div class="h-full bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 rounded-full animate-[progress_1.4s_ease-in-out_infinite]"
                      style="width: 100%;"></div>
             </div>
+            <p class="mt-4 text-xs font-semibold tracking-wide text-emerald-100">Versi v{{ config('app.version') }}</p>
         </div>
     </div>
 

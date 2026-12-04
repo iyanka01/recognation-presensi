@@ -160,7 +160,7 @@
             <tr>
                 <th style="width: 4%;">No</th>
                 <th style="width: 24%; text-align: left;">Nama Guru</th>
-                <th style="width: 14%;">NIP</th>
+                <th style="width: 14%;">NRY/NIP</th>
                 <th style="text-align: left;">Rincian Mapel yang Diajar</th>
                 <th style="width: 10%;">Jadwal Rutin</th>
                 <th style="width: 12%;">Tatap Muka</th>
@@ -220,7 +220,7 @@
             <div class="signature-space"></div>
             @if($selectedDepartemen)
                 <p style="margin: 0; font-weight: bold; text-decoration: underline;">{{ $kepalaNama }}</p>
-                <p style="margin: 2px 0 0 0; font-size: 11px;">NIP: {{ $kepalaNip }}</p>
+                <p style="margin: 2px 0 0 0; font-size: 11px;">NRY/NIP: {{ $kepalaNip }}</p>
             @endif
         </div>
     </div>

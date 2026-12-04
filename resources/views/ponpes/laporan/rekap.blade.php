@@ -10,7 +10,7 @@
         <table class="module-table school-table teaching-table">
             <thead>
                 <tr>
-                    <th scope="col">No</th><th scope="col">Nama Ustadz dan Ustadzah</th><th scope="col">NIP</th>
+                    <th scope="col">No</th><th scope="col">Nama Ustadz dan Ustadzah</th><th scope="col">NRY/NIP</th>
                     <th scope="col">Mata Pelajaran yang Diajar</th><th scope="col">Jadwal Rutin</th>
                     <th scope="col">Sesi Terlaksana</th><th scope="col">Total Jam (JP)</th>
                     @if ($adaMenitLama)<th scope="col">Realisasi lama (menit)</th>@endif

@@ -79,7 +79,7 @@
                 <select name="guru_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-sky-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-400/30">
                     <option value="">Semua Guru</option>
                     @foreach($gurus as $g)
-                    <option value="{{ $g->id }}" {{ $filterGuru == $g->id ? 'selected' : '' }}>{{ $g->nama_lengkap }} ({{ $g->nip ?? 'Tanpa NIP' }})</option>
+                    <option value="{{ $g->id }}" {{ $filterGuru == $g->id ? 'selected' : '' }}>{{ $g->nama_lengkap }} ({{ $g->nip ?? 'Tanpa NRY/NIP' }})</option>
                     @endforeach
                 </select>
             </div>
@@ -105,7 +105,7 @@
                     <tr class="bg-sky-50/50 border-b border-sky-100 text-slate-500 text-xs uppercase tracking-wider">
                         <th class="p-4 font-semibold w-12 text-center">No</th>
                         <th class="p-4 font-semibold">Nama Guru</th>
-                        <th class="p-4 font-semibold">NIP</th>
+                        <th class="p-4 font-semibold">NRY/NIP</th>
                         <th class="p-4 font-semibold">Mata Pelajaran yang Diajar</th>
                         <th class="p-4 font-semibold text-center text-slate-700 bg-slate-100/50">Jadwal Rutin</th>
                         <th class="p-4 font-semibold text-center text-sky-700 bg-sky-50/50">Sesi Terlaksana</th>

@@ -14,12 +14,13 @@ class IzinService
 {
     public function __construct(private PresensiAdminService $presensiAdmin) {}
 
-    public function getAdminData(?string $tanggal): array
+    public function getAdminData(?string $tanggal, ?string $userType = null): array
     {
         $departemenId = DepartemenScopeService::currentDepartemenId();
-        $siswas = $this->presensiAdmin->siswa($departemenId)->with('kelas')->orderBy('nama_lengkap')->get();
-        $gurus = $this->presensiAdmin->guru($departemenId)->orderBy('nama_lengkap')->get();
+        $siswas = $userType === 'guru' ? collect() : $this->presensiAdmin->siswa($departemenId)->with('kelas')->orderBy('nama_lengkap')->get();
+        $gurus = $userType === 'siswa' ? collect() : $this->presensiAdmin->guru($departemenId)->orderBy('nama_lengkap')->get();
         $izins = $this->adminQuery()
+            ->when($userType, fn ($query) => $query->where('user_type', $userType))
             ->when($tanggal, fn ($query) => $query->whereDate('tanggal', $tanggal))
             ->orderByDesc('tanggal')->orderByDesc('created_at')->get();
 

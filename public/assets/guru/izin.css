@@ -1,0 +1,28 @@
+.guru-izin-ringkasan {
+    padding: 1rem;
+    border-radius: 1rem;
+    background: linear-gradient(120deg, #123e33, #167250);
+    color: white;
+}
+.guru-izin-ringkasan-atas { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .65rem; }
+.guru-izin-ringkasan h2 { font-size: .9rem; font-weight: 750; }
+.guru-izin-ajukan { padding: .55rem .75rem; border-radius: .55rem; background: white; color: #15553e; font-size: .76rem; font-weight: 750; cursor: pointer; }
+.guru-izin-ajukan:hover { background: #deeee4; }
+.guru-izin-ringkasan dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.7rem, 1fr)); gap: .4rem; margin-top: .8rem; }
+.guru-izin-ringkasan dl div { display: flex; flex-direction: column-reverse; gap: .1rem; padding: .45rem; border-radius: .55rem; background: #ffffff20; text-align: center; }
+.guru-izin-ringkasan dt { font-size: .64rem; color: #daf0e5; }
+.guru-izin-ringkasan dd { font-size: 1.1rem; font-weight: 750; }
+.guru-izin-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 .85rem; }
+.guru-izin-filter a { padding: .38rem .65rem; border-radius: .55rem; border: 1px solid var(--guru-line); background: white; color: #375448; font-size: .72rem; font-weight: 650; }
+.guru-izin-filter a:hover { background: #e8f3ec; }
+.guru-izin-filter a[aria-current] { background: var(--guru-green); color: white; }
+.guru-izin-ajukan:focus-visible, .guru-izin-filter a:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+#modal-pengajuan-izin button[type=submit] { background: var(--guru-green); }
+#modal-pengajuan-izin button[type=submit]:hover { background: var(--guru-green-hover); }
+
+.guru-izin-jenis { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-bottom: .85rem; font-size: .76rem; }
+.guru-izin-jenis label { font-weight: 700; color: #284a3d; }
+.guru-izin-jenis select, .guru-izin-jenis button { padding: .42rem .6rem; border: 1px solid #c0d8cb; border-radius: .5rem; }
+.guru-izin-jenis select { min-width: 0; background: white; }
+.guru-izin-jenis button { background: #e3f1e8; color: #18573f; font-weight: 700; cursor: pointer; }
+.guru-izin-jenis button:hover { background: #d5eadd; }

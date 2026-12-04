@@ -1,0 +1,46 @@
+.guru-akun-identitas {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: 1rem;
+    border-radius: 1rem; background: linear-gradient(120deg, #113e34, #167053); color: white;
+}
+.guru-akun-avatar { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; flex: none; overflow: hidden; border: 2px solid #c1eada; border-radius: 50%; background: #155b46; font-size: 1.35rem; font-weight: 750; }
+.guru-akun-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.guru-akun-nama { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.guru-akun-nama h1 { font-size: 1.1rem; font-weight: 750; }
+.guru-akun-nama p { font-size: .73rem; color: #dcefe7; }
+.guru-akun-identitas button { padding: .45rem .6rem; border: 1px solid #add4c4; border-radius: .5rem; color: white; font-size: .73rem; font-weight: 650; cursor: pointer; }
+.guru-akun-identitas button:hover { background: #ffffff20; }
+.guru-akun-menu { display: grid; gap: .55rem; }
+.guru-akun-menu > details { background: white; border: 1px solid var(--guru-line); border-radius: .75rem; }
+.guru-akun-menu > details > summary { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .8rem .95rem; border-radius: .75rem; color: #225743; cursor: pointer; list-style: none; }
+.guru-akun-menu > details > summary::-webkit-details-marker { display: none; }
+.guru-akun-menu > details > summary:hover { background: #edf6f0; }
+.guru-akun-menu > details > summary::after { content: ""; width: .44rem; height: .44rem; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); margin-right: .15rem; }
+.guru-akun-menu > details[open] > summary::after { transform: rotate(135deg); }
+.guru-akun-menu summary strong, .guru-akun-menu summary small { display: block; }
+.guru-akun-menu summary strong { font-size: .84rem; }
+.guru-akun-menu summary small { color: #50695f; font-size: .73rem; }
+.guru-akun-menu #profil, .guru-akun-menu #keamanan { border: 0; border-top: 1px solid #e2ebe5; border-radius: 0 0 .75rem .75rem; box-shadow: none; }
+.guru-akun #profil, .guru-akun #keamanan { scroll-margin-top: .75rem; }
+.guru-akun #profil button[type=submit], .guru-akun #keamanan button[type=submit] { background: var(--guru-green); box-shadow: none; }
+.guru-akun #profil button[type=submit]:hover, .guru-akun #keamanan button[type=submit]:hover { background: var(--guru-green-hover); }
+.guru-akun [data-password-field][aria-pressed=true] { color: #14634b; }
+.guru-akun button:focus-visible, .guru-akun a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+
+.guru-akun-keluar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    width: 100%;
+    min-height: 2.9rem;
+    padding: .65rem .85rem;
+    border: 1px solid #d8a5a9;
+    border-radius: .7rem;
+    background: #fff5f5;
+    color: #8c2935;
+    font-size: .88rem;
+    font-weight: 750;
+    cursor: pointer;
+}
+.guru-akun-keluar:hover { background: #fbe4e6; border-color: #bd6973; }
+.guru-akun-keluar img { flex: none; filter: invert(22%) sepia(59%) saturate(1420%) hue-rotate(327deg) brightness(87%); }

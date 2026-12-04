@@ -20,7 +20,7 @@ class SiswaPasswordController extends Controller
             $siswa->load('kelas.waliKelas');
         }
 
-        return view('siswa-portal.akun', [
+        return view('siswa-portal.akun.index', [
             'siswa'   => $siswa,
             'lembaga' => PengaturanLembaga::first(),
         ]);
@@ -53,7 +53,7 @@ class SiswaPasswordController extends Controller
     {
         $siswa = Auth::guard('siswa')->user();
 
-        return view('siswa-portal.password', [
+        return view('siswa-portal.akun.password', [
             'siswa'   => $siswa,
             'lembaga' => PengaturanLembaga::first(),
         ]);

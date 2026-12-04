@@ -26,7 +26,7 @@
 </head>
 <body class="min-h-screen bg-slate-100 flex flex-col justify-between selection:bg-teal-500 selection:text-white"
       x-data="{ 
-          role: '{{ old('role', 'guru') }}', 
+          role: @js(old('role', request()->query('role') === 'siswa' ? 'siswa' : 'guru')),
           showPass: false 
       }">
 
@@ -40,6 +40,27 @@
 
             <!-- Content Header -->
             <div class="relative z-10 max-w-xl mx-auto flex flex-col items-center">
+                <div id="pwa-android-banner" class="mb-4 hidden max-w-full rounded-full border border-white/25 bg-slate-950/35 px-3 text-xs text-white">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-pwa-install" type="button" class="inline-flex min-h-9 items-center gap-1.5 font-semibold hover:underline">
+                            <i class="ti ti-download" aria-hidden="true"></i> Pasang Aplikasi
+                        </button>
+                        <button id="btn-pwa-dismiss" type="button" aria-label="Tutup ajakan pasang aplikasi" class="grid h-9 w-9 place-items-center text-teal-100 hover:text-white">
+                            <i class="ti ti-x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="pwa-ios-banner" class="mb-4 hidden max-w-xs rounded-xl border border-white/25 bg-slate-950/35 px-3 text-left text-xs text-white">
+                    <div class="flex items-center justify-between gap-2">
+                        <strong><i class="ti ti-brand-apple" aria-hidden="true"></i> Pasang di iPhone</strong>
+                        <button id="btn-ios-dismiss" type="button" aria-label="Tutup petunjuk pemasangan" class="grid h-9 w-9 place-items-center text-teal-100 hover:text-white">
+                            <i class="ti ti-x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="pb-2 leading-snug text-teal-100">Di Safari, ketuk <b>Bagikan</b>, pilih <b>Tambahkan ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</p>
+                </div>
+
                 <!-- Institution Logo -->
                 <div class="w-20 h-20 md:w-24 md:h-24 rounded-3xl bg-white p-2.5 shadow-xl shadow-teal-950/20 ring-4 ring-white/20 mb-4 flex items-center justify-center transition-transform hover:scale-105 duration-300">
                     @if(isset($globalLembaga) && $globalLembaga->logo)
@@ -112,7 +133,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
                         </svg>
-                        <span>Siswa / Santri</span>
+                        <span>Wali Murid/Santri</span>
                     </button>
                 </div>
 
@@ -125,7 +146,7 @@
                     <!-- Username / NIP / NIS -->
                     <div>
                         <label for="username" class="block text-xs font-bold text-slate-700 mb-1.5">
-                            <span x-text="role === 'guru' ? 'NIP atau Username Guru' : 'NIS / NISN Siswa'">Nomor Identitas</span>
+                            <span x-text="role === 'guru' ? 'NRY/NIP atau Username Guru' : 'NIS / NISN Siswa'">Nomor Identitas</span>
                         </label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -138,16 +159,10 @@
                                    id="username" 
                                    value="{{ old('username') }}"
                                    class="pl-10 block w-full bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-xs md:text-sm py-3 transition-all"
-                                   :placeholder="role === 'guru' ? 'Masukkan NIP atau username Anda' : 'Masukkan nomor NIS atau NISN'" 
+                                   :placeholder="role === 'guru' ? 'Masukkan NRY/NIP atau username Anda' : 'Masukkan nomor NIS atau NISN'"
                                    required 
                                    autofocus>
                         </div>
-                        <p x-show="role === 'siswa'" class="text-[11px] text-teal-700 font-semibold mt-1.5 flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <span>Password bawaan siswa: <span class="font-mono bg-teal-50 border border-teal-200 text-teal-800 px-1 py-0.5 rounded">siswa123</span></span>
-                        </p>
                     </div>
 
                     <!-- Password -->
@@ -204,63 +219,8 @@
 
     <!-- Footer Copyright -->
     <footer class="text-center py-6 px-4 text-xs text-slate-400">
-        <p>&copy; {{ date('Y') }} {{ isset($globalLembaga) && $globalLembaga->nama_lembaga ? $globalLembaga->nama_lembaga : 'Mayantara Presensi' }}</p>
+        <p>&copy; {{ date('Y') }} {{ filled($globalLembaga->nama_yayasan ?? null) ? $globalLembaga->nama_yayasan : 'Mayantara Presensi' }} &middot; v{{ config('app.version') }}</p>
     </footer>
-
-    <!-- ==================== PWA INSTALL PROMPT / BANNER ==================== -->
-    <!-- Android Install Banner -->
-    <div id="pwa-android-banner" class="fixed bottom-4 inset-x-4 max-w-md mx-auto bg-slate-900/95 text-white p-4 rounded-2xl shadow-2xl border border-teal-500/30 z-50 backdrop-blur-md hidden transition-all duration-300">
-        <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-teal-600/20 border border-teal-500/40 p-2 flex items-center justify-center shrink-0">
-                <i class="ti ti-download text-teal-400 text-2xl"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-xs font-bold text-white">Pasang Aplikasi Presensi</h4>
-                <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">Akses lebih cepat & terkunci langsung di layar utama HP Anda.</p>
-            </div>
-            <button id="btn-pwa-dismiss" type="button" class="text-slate-400 hover:text-white p-1">
-                <i class="ti ti-x text-sm"></i>
-            </button>
-        </div>
-        <div class="mt-3 flex gap-2">
-            <button id="btn-pwa-install" type="button" class="flex-1 py-2 px-3 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                <i class="ti ti-device-mobile"></i>
-                <span>Tambahkan ke Layar Utama</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- iPhone (iOS) Install Instructions Modal -->
-    <div id="pwa-ios-banner" class="fixed bottom-4 inset-x-4 max-w-md mx-auto bg-slate-900/95 text-white p-4 rounded-2xl shadow-2xl border border-teal-500/30 z-50 backdrop-blur-md hidden transition-all duration-300">
-        <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-white/10 p-2 flex items-center justify-center text-teal-400 shrink-0">
-                    <i class="ti ti-brand-apple text-xl"></i>
-                </div>
-                <div>
-                    <h4 class="text-xs font-bold text-white">Pasang di iPhone (Layar Utama)</h4>
-                    <p class="text-[10px] text-slate-300">Jadikan aplikasi di layar iPhone Anda</p>
-                </div>
-            </div>
-            <button id="btn-ios-dismiss" type="button" class="text-slate-400 hover:text-white p-1">
-                <i class="ti ti-x text-sm"></i>
-            </button>
-        </div>
-        <div class="mt-3 bg-slate-800/80 rounded-xl p-2.5 text-[11px] text-slate-200 space-y-1.5 border border-slate-700/60">
-            <div class="flex items-center gap-2">
-                <span class="w-4 h-4 rounded-full bg-teal-500 text-[10px] font-bold flex items-center justify-center text-slate-950 shrink-0">1</span>
-                <span>Ketuk ikon <b>Bagikan (Share)</b> <i class="ti ti-share-2 text-teal-300 font-bold"></i> di menu bawah Safari.</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="w-4 h-4 rounded-full bg-teal-500 text-[10px] font-bold flex items-center justify-center text-slate-950 shrink-0">2</span>
-                <span>Pilih <b>"Tambahkan ke Layar Utama" (Add to Home Screen)</b>.</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="w-4 h-4 rounded-full bg-teal-500 text-[10px] font-bold flex items-center justify-center text-slate-950 shrink-0">3</span>
-                <span>Ketuk <b>"Tambah" (Add)</b> di pojok kanan atas.</span>
-            </div>
-        </div>
-    </div>
 
     <!-- Script PWA Installation -->
     <script>

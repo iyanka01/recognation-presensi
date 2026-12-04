@@ -1,0 +1,40 @@
+.guru-jadwal { display: grid; gap: 1rem; }
+.guru-jadwal-hari {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(4.1rem, 1fr)); gap: .35rem;
+    padding: .45rem; background: white; border: 1px solid var(--guru-line); border-radius: .9rem;
+}
+.guru-jadwal-hari a {
+    display: grid; align-content: center; min-height: 2.85rem; padding: .3rem;
+    border-radius: .55rem; text-align: center; color: #344a40; font-size: .73rem; font-weight: 700;
+}
+.guru-jadwal-hari small { font-size: .65rem; font-weight: 500; }
+.guru-jadwal-hari a:hover { background: #edf6f0; }
+.guru-jadwal-hari a[aria-current] { background: var(--guru-green); color: white; }
+.guru-jadwal-judul { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .7rem; }
+.guru-jadwal-judul h2 { font-weight: 750; color: var(--guru-ink); }
+.guru-jadwal-judul span { padding: .2rem .55rem; border-radius: 1rem; background: #e1efe7; color: #245643; font-size: .75rem; }
+.guru-jadwal-lini { display: grid; gap: .7rem; padding-left: .65rem; border-left: 2px solid #d3e6da; }
+.guru-jadwal-sesi {
+    position: relative; min-width: 0; padding: .8rem .9rem; border: 1px solid var(--guru-line);
+    border-radius: .8rem; background: white;
+}
+.guru-jadwal-sesi::before {
+    content: ""; position: absolute; top: 1rem; left: -1rem; width: .6rem; height: .6rem;
+    border-radius: 50%; background: #5e9379; border: 2px solid #f8fafc;
+}
+.guru-jadwal-sesi-aktif { border-color: #55a282; }
+.guru-jadwal-waktu { color: #12634b; font-size: .76rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.guru-jadwal-sesi h3 { font-weight: 750; color: #172f25; overflow-wrap: anywhere; }
+.guru-jadwal-sesi p { color: #4e6358; font-size: .77rem; }
+.guru-jadwal-status { display: inline-block; margin-top: .45rem; padding: .12rem .55rem; border-radius: 1rem; color: #38574a; background: #edf3ef; font-size: .68rem; }
+.guru-jadwal-sesi-aktif .guru-jadwal-status { background: #d4f1df; color: #175739; }
+.guru-jadwal-kosong { padding: 1.1rem; border: 1px dashed #b9cdc0; border-radius: .8rem; color: #455e51; background: white; }
+.guru-jadwal-ponpes { display: flex; justify-content: space-between; gap: .5rem; padding: .75rem .9rem; border-radius: .8rem; background: #e0efe6; color: #14583f; font-size: .82rem; font-weight: 700; }
+.guru-jadwal-ponpes:hover { background: #d4e9db; }
+.guru-jadwal a:focus-visible { outline: 2px solid #167752; outline-offset: 2px; }
+
+.guru-jadwal-filter { display:flex; align-items:end; flex-wrap:wrap; gap:.5rem; padding:.7rem; background:white; border:1px solid var(--guru-line); border-radius:.8rem; }
+.guru-jadwal-filter label { flex:1 1 10rem; min-width:0; display:grid; gap:.3rem; color:#234b3a; font-size:.76rem; font-weight:700; }
+.guru-jadwal-filter input { min-width:0; width:100%; border:1px solid #b9cec1; border-radius:.5rem; padding:.45rem .6rem; font:inherit; }
+.guru-jadwal-filter button { border-radius:.5rem; padding:.5rem .75rem; color:white; background:var(--guru-green); font-size:.76rem; font-weight:700; cursor:pointer; }
+.guru-jadwal-filter button:hover { background:var(--guru-green-hover); }

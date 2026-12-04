@@ -18,8 +18,14 @@ class IzinController extends Controller
 
     public function index(Request $request)
     {
-        $tanggal = $request->input('tanggal', Carbon::today()->toDateString());
-        return view('izin.index', $this->izinService->getAdminData($tanggal));
+        $filter = $request->validate([
+            'tipe' => ['nullable', 'in:siswa,pegawai'],
+            'tanggal' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $tipe = $filter['tipe'] ?? null;
+        $tanggal = $filter['tanggal'] ?? Carbon::today()->toDateString();
+
+        return view('izin.index', $this->izinService->getAdminData($tanggal, $this->userType($tipe)) + compact('tipe'));
     }
 
     public function store(StoreAdminIzinRequest $request)
@@ -32,6 +38,7 @@ class IzinController extends Controller
 
         $userType = $parts[0];
         $userId = $parts[1];
+        $this->ensureTipe($request, $userType);
         $this->izinService->ensureAdminTarget($userType, $userId);
 
         $mulai = Carbon::parse($validated['tanggal_mulai']);
@@ -52,30 +59,55 @@ class IzinController extends Controller
             'Dicatat langsung oleh Admin'
         );
 
-        return redirect()->route('izin.index')->with('success', "Berhasil mencatat $berhasil hari perizinan/ketidakhadiran.");
+        return $this->kembali($request, $mulai->toDateString())->with('success', "Berhasil mencatat $berhasil hari perizinan/ketidakhadiran.");
     }
 
-    public function approve($id)
+    public function approve(Request $request, $id)
     {
         $izin = $this->izinService->findAdminIzin($id);
+        $this->ensureTipe($request, $izin->user_type);
         $this->izinService->approve($izin);
 
-        return redirect()->route('izin.index')->with('success', 'Pengajuan izin berhasil DISETUJUI.');
+        return $this->kembali($request, $izin->tanggal)->with('success', 'Pengajuan izin berhasil DISETUJUI.');
     }
 
     public function reject(Request $request, $id)
     {
         $izin = $this->izinService->findAdminIzin($id);
+        $this->ensureTipe($request, $izin->user_type);
         $this->izinService->reject($izin, $request->input('catatan_approval'));
 
-        return redirect()->route('izin.index')->with('success', 'Pengajuan izin berhasil DITOLAK.');
+        return $this->kembali($request, $izin->tanggal)->with('success', 'Pengajuan izin berhasil DITOLAK.');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $izin = $this->izinService->findAdminIzin($id);
+        $this->ensureTipe($request, $izin->user_type);
         $this->izinService->delete($izin);
 
-        return redirect()->route('izin.index')->with('success', 'Data perizinan berhasil dihapus.');
+        return $this->kembali($request, $izin->tanggal)->with('success', 'Data perizinan berhasil dihapus.');
+    }
+
+    private function userType(mixed $tipe): ?string
+    {
+        return match ($tipe) {
+            'siswa' => 'siswa',
+            'pegawai' => 'guru',
+            default => null,
+        };
+    }
+
+    private function ensureTipe(Request $request, string $userType): void
+    {
+        $tipe = $request->query('tipe');
+        abort_if($tipe !== null && $this->userType($tipe) !== $userType, 404);
+    }
+
+    private function kembali(Request $request, string $tanggal)
+    {
+        $tipe = $request->query('tipe');
+
+        return redirect()->route('izin.index', $tipe ? ['tipe' => $tipe, 'tanggal' => $tanggal] : []);
     }
 }

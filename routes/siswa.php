@@ -5,6 +5,7 @@ use App\Http\Controllers\SiswaAuthController;
 use App\Http\Controllers\SiswaDashboardController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\SiswaPasswordController;
+use App\Http\Controllers\SiswaPelanggaranController;
 
 /*
 |--------------------------------------------------------------------------
@@ -64,6 +65,12 @@ Route::middleware('auth:siswa')->prefix('siswa')->name('siswa.')->group(function
     // Riwayat Presensi (Harian & Mapel)
     Route::get('presensi', [SiswaDashboardController::class, 'presensi'])->name('presensi');
     Route::get('presensi/cetak', [SiswaDashboardController::class, 'cetak'])->name('presensi.cetak');
+
+    Route::get('jadwal', [SiswaDashboardController::class, 'jadwal'])->name('jadwal');
+
+    Route::get('pelanggaran', [SiswaPelanggaranController::class, 'index'])->name('pelanggaran');
+    Route::get('pelanggaran/surat/{id}', [SiswaPelanggaranController::class, 'surat'])
+        ->whereNumber('id')->name('pelanggaran.surat');
 
     // Kartu Pelajar Siswa
     Route::get('kartu-nama', [SiswaDashboardController::class, 'kartuNama'])->name('kartu-nama');

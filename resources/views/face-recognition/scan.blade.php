@@ -75,7 +75,7 @@
 <div class="space-y-4">
 
     {{-- ======== HEADER: INFO JAM ABSENSI DARI ADMIN ======== --}}
-    <div class="rounded-2xl overflow-hidden shadow-md" style="background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);">
+    <div class="guru-scan-heading rounded-2xl overflow-hidden shadow-md">
         <div class="p-4">
             <p class="text-sky-100 text-xs font-semibold">{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}</p>
             <h2 class="text-white font-bold text-base mt-0.5">Absensi Wajah — {{ $guru->nama_lengkap }}</h2>
@@ -194,7 +194,7 @@
             </div>
         </div>
         <button onclick="startRegister()"
-                class="w-full py-3 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-indigo-200 flex items-center justify-center gap-2">
+                class="w-full py-3 guru-action-primary text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-indigo-200 flex items-center justify-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
             </svg>
@@ -347,7 +347,7 @@
                     Batal
                 </button>
                 <button id="btn-capture" onclick="captureAndSave()"
-                        class="flex-1 py-3 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-indigo-200 flex items-center justify-center gap-2">
+                        class="flex-1 py-3 guru-action-primary text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-indigo-200 flex items-center justify-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -846,7 +846,7 @@ async function captureAndSave() {
                 const dist = faceapi.euclideanDistance(det.descriptor, g.face_descriptor);
                 // Threshold ketat (0.36): Hanya tolak jika wajah benar-benar identik orang yang sama
                 if (dist < 0.36) {
-                    statusEl.textContent = `❌ Pendaftaran Ditolak: Wajah ini sudah terdaftar atas nama ${g.nama_lengkap} (NIP: ${g.nip || '-'}). Satu wajah hanya boleh untuk 1 akun guru!`;
+                    statusEl.textContent = `❌ Pendaftaran Ditolak: Wajah ini sudah terdaftar atas nama ${g.nama_lengkap} (NRY/NIP: ${g.nip || '-'}). Satu wajah hanya boleh untuk 1 akun guru!`;
                     statusEl.className = 'text-xs text-center font-medium mb-3 text-rose-600';
                     btn.disabled = false;
                     btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Capture & Simpan`;

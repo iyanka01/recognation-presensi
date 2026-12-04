@@ -40,7 +40,7 @@
                     <p>{{ $pengaturan->tempat ? $pengaturan->tempat.', ' : '' }}{{ $tanggalCetak }}</p>
                     <p>{{ $pengaturan->jabatan_penandatangan ?? 'Penandatangan' }},</p>
                     <strong>{{ $pengaturan->penandatangan }}</strong>
-                    @if ($pengaturan->nip_penandatangan)<p>NIP {{ $pengaturan->nip_penandatangan }}</p>@endif
+                    @if ($pengaturan->nip_penandatangan)<p>NRY/NIP {{ $pengaturan->nip_penandatangan }}</p>@endif
                 </div>
             </section>
         @endif

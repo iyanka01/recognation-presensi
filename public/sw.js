@@ -1,19 +1,28 @@
-// Service Worker untuk PWA Presensi
-const CACHE_NAME = 'presensi-pwa-v1';
-
+// Service worker untuk PWA Presensi.
 self.addEventListener('install', (event) => {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(clients.claim());
+    event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (event) => {
-    // Network first, bypass service worker cache untuk request dinamis
-    event.respondWith(
-        fetch(event.request).catch(() => {
-            return caches.match(event.request);
-        })
-    );
+    const { request } = event;
+
+    // Form login dan permintaan lain tetap ditangani langsung oleh browser.
+    if (request.method !== 'GET' || request.mode !== 'navigate') {
+        return;
+    }
+
+    event.respondWith(fetch(request).catch(() => new Response(
+        'Server Presensi tidak dapat dijangkau. Periksa koneksi, lalu muat ulang halaman.',
+        {
+            status: 503,
+            headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Cache-Control': 'no-store',
+            },
+        }
+    )));
 });

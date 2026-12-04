@@ -4,7 +4,7 @@
         $jurnal = collect($sesiLaporan)->filter(fn ($row) => $row['sesi'] !== null);
     @endphp
     <header class="module-panel-heading">
-        <div><h2>Rincian Jurnal Mengajar</h2><p>{{ $pengajar?->nama }} · NIP {{ $pengajar?->nip ?? '—' }}</p></div>
+        <div><h2>Rincian Jurnal Mengajar</h2><p>{{ $pengajar?->nama }} · NRY/NIP {{ $pengajar?->nip ?? '—' }}</p></div>
         <span class="module-count">{{ $jurnal->count() }} sesi · {{ $jurnal->sum('sesi.jumlah_jam') }} JP</span>
     </header>
     <div class="table">

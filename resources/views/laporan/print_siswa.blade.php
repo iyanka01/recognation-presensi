@@ -117,7 +117,7 @@
             <td>: {{ $bulanStr }}</td>
         </tr>
         <tr>
-            <td class="label">Identitas ({{ $tipe == 'siswa' ? 'NIS' : 'NIP' }})</td>
+            <td class="label">Identitas ({{ $tipe == 'siswa' ? 'NIS' : 'NRY/NIP' }})</td>
             <td>: {{ $tipe == 'siswa' ? $user->nis : $user->nip }}</td>
             <td class="label">Dicetak pada</td>
             <td>: {{ \Carbon\Carbon::now()->locale('id')->isoFormat('D MMMM YYYY, HH:mm') }}</td>
@@ -208,7 +208,7 @@
             <p style="margin: 4px 0 0 0; font-weight: bold;">{{ $jabatan }},</p>
             <div class="signature-space"></div>
             <p style="margin: 0; font-weight: bold; text-decoration: underline;">{{ $kepalaNama }}</p>
-            <p style="margin: 2px 0 0 0; font-size: 11px;">NIP: {{ $kepalaNip }}</p>
+            <p style="margin: 2px 0 0 0; font-size: 11px;">NRY/NIP: {{ $kepalaNip }}</p>
         </div>
     </div>
 

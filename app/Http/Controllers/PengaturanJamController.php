@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PengaturanJam\StorePengaturanJamRequest;
 use App\Http\Requests\PengaturanJam\UpdatePengaturanJamRequest;
+use App\Models\HariLibur;
 use App\Models\PengaturanJam;
+use Carbon\Carbon;
 use App\Services\PengaturanJam\PengaturanJamService;
 use App\Services\Security\DepartemenScopeService;
 use Illuminate\Http\Request;
@@ -18,11 +20,36 @@ class PengaturanJamController extends Controller
         $this->pengaturanJamService = $pengaturanJamService;
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $filter = $request->validate([
+            'pekan' => ['nullable', 'date_format:Y-m-d'],
+            'target' => ['nullable', 'string', 'max:80'],
+        ]);
         $departemenId = DepartemenScopeService::currentDepartemenId();
         $data = $this->pengaturanJamService->getMatrixData($departemenId);
         $data['fixedTarget'] = $departemenId ? 'dep_'.$departemenId : null;
+        $target = $filter['target'] ?? 'guru';
+        $data['selectedTarget'] = $data['fixedTarget']
+            ?? (in_array($target, array_column($data['allTargets'], 'id'), true) ? $target : 'guru');
+
+        $awalPekan = Carbon::parse($filter['pekan'] ?? today())->startOfWeek(Carbon::MONDAY);
+        $akhirPekan = $awalPekan->copy()->addDays(6);
+        $libur = HariLibur::getHolidayMapInRange($awalPekan, $akhirPekan);
+        $data['awalPekan'] = $awalPekan;
+        $data['akhirPekan'] = $akhirPekan;
+        $data['kalenderJadwal'] = [];
+        foreach ($data['hariList'] as $offset => $hari) {
+            $tanggal = $awalPekan->copy()->addDays($offset);
+            $tanggalDb = $tanggal->toDateString();
+            $data['kalenderJadwal'][$hari] = [
+                'tanggal' => $tanggalDb,
+                'label' => $tanggal->locale('id')->isoFormat('D MMM'),
+                'libur' => array_key_exists($tanggalDb, $libur),
+                'keterangan' => $libur[$tanggalDb] ?? null,
+            ];
+        }
+
         return view('jam-absensi.index', $data);
     }
 
@@ -58,7 +85,7 @@ class PengaturanJamController extends Controller
         $hari = $jam->hari;
         $this->pengaturanJamService->deleteSchedule($jam);
 
-        return redirect()->route('jam-absensi.index')->with('success', "Jadwal jam absensi hari {$hari} berhasil dihapus (dijadikan libur)!");
+        return redirect()->route('jam-absensi.index')->with('success', "Jadwal jam absensi hari {$hari} berhasil dihapus.");
     }
 
     private function authorizeSchedule(PengaturanJam $jam): void

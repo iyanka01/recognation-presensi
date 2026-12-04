@@ -12,6 +12,23 @@
   --color-primary-700: #1d4ed8;
 }
 
+/* Palet biru untuk seluruh halaman modul Pelanggaran Siswa. */
+.tema-pelanggaran {
+  --color-emerald-50: #eff6ff;
+  --color-emerald-100: #dbeafe;
+  --color-emerald-200: #bfdbfe;
+  --color-emerald-600: #2563eb;
+  --color-emerald-700: #1d4ed8;
+  --color-emerald-800: #1e40af;
+  --color-emerald-900: #1e3a8a;
+  --color-emerald-950: #172554;
+}
+
+.dark .tema-pelanggaran :is(.bg-emerald-50, .bg-emerald-100, [class*="bg-emerald-100"]) {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+  color: #93c5fd !important;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   background-color: #f4f6f9;

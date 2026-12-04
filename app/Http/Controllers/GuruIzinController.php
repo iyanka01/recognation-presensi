@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 class GuruIzinController extends Controller
 {
     const KATEGORI = ['Izin', 'Sakit', 'Dinas Luar', 'Cuti', 'Dispensasi'];
+    const PERSETUJUAN = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
 
     protected IzinService $izinService;
 
@@ -27,6 +28,7 @@ class GuruIzinController extends Controller
         $startOfMonth = Carbon::now()->startOfMonth()->toDateString();
         $endOfMonth = Carbon::now()->endOfMonth()->toDateString();
         $filterStatus = $request->query('status');
+        $approval = $request->validate(['persetujuan' => 'nullable|in:pending,approved,rejected'])['persetujuan'] ?? null;
 
         $query = Presensi::where('user_type', 'guru')
             ->where('user_id', $guru->id)
@@ -35,6 +37,12 @@ class GuruIzinController extends Controller
 
         if ($filterStatus && in_array($filterStatus, self::KATEGORI)) {
             $query->where('status', $filterStatus);
+        }
+
+        if ($approval === 'approved') {
+            $query->where(fn ($izin) => $izin->where('status_approval', 'approved')->orWhereNull('status_approval'));
+        } elseif ($approval) {
+            $query->where('status_approval', $approval);
         }
 
         $riwayat = $query->get();
@@ -52,6 +60,8 @@ class GuruIzinController extends Controller
             'riwayat' => $riwayat,
             'kategoriList' => self::KATEGORI,
             'filterStatus' => $filterStatus,
+            'filterPersetujuan' => $approval,
+            'opsiPersetujuan' => self::PERSETUJUAN,
             'statBulanIni' => $statBulanIni,
             'openModal' => $request->query('open') == '1',
             'pengaturan' => PengaturanLembaga::first(),

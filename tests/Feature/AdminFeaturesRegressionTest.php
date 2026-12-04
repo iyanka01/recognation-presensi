@@ -316,6 +316,57 @@ class AdminFeaturesRegressionTest extends TestCase
         ]);
     }
 
+    public function test_jam_absensi_hides_time_cards_on_configured_holidays_without_deleting_schedules(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-04 10:00'));
+        $this->actingAs($this->admin, 'web');
+        $this->post(route('jam-absensi.store'), [
+            'target_id' => 'guru', 'hari' => 'Jumat', 'jam_mulai' => '06:30',
+            'jam_terlambat' => '07:15', 'jam_pulang' => '15:00',
+        ])->assertRedirect(route('jam-absensi.index'));
+        $this->post(route('hari-libur.store'), [
+            'tipe' => 'tanggal', 'tanggal' => '2026-12-04', 'keterangan' => 'Libur Khusus Sekolah',
+        ])->assertRedirect(route('hari-libur.index'));
+        $this->post(route('hari-libur.store'), [
+            'tipe' => 'hari', 'hari' => 'Senin', 'keterangan' => 'Libur Rutin Senin',
+        ])->assertRedirect(route('hari-libur.index'));
+
+        $this->get(route('jam-absensi.index'))->assertOk()
+            ->assertSeeText('Libur Khusus Sekolah')
+            ->assertSeeText('Libur Rutin Senin')
+            ->assertSee('<article data-tanggal="2026-12-04"', false)
+            ->assertDontSee('<article data-tanggal="2026-12-06"', false);
+
+        $this->get(route('jam-absensi.index', ['pekan' => '2026-12-11']))->assertOk()
+            ->assertSeeText('Libur Rutin Senin')
+            ->assertDontSeeText('Libur Khusus Sekolah')
+            ->assertViewHas('kalenderJadwal', fn ($pekan) => !$pekan['Jumat']['libur'] && !$pekan['Minggu']['libur']);
+
+        $libur = HariLibur::where('tanggal', '2026-12-04')->firstOrFail();
+        $this->delete(route('hari-libur.destroy', $libur->id))->assertRedirect(route('hari-libur.index'));
+        $this->get(route('jam-absensi.index'))->assertOk()
+            ->assertViewHas('kalenderJadwal', fn ($pekan) => !$pekan['Jumat']['libur']);
+        $this->assertDatabaseHas('pengaturan_jams', ['tipe' => 'guru', 'hari' => 'Jumat']);
+    }
+
+    public function test_admin_can_view_kegiatan_schedule_and_actions(): void
+    {
+        $this->actingAs($this->admin, 'web');
+        $kegiatan = \App\Models\KegiatanKhusus::create([
+            'kode_kegiatan' => 'APEL-01', 'nama_kegiatan' => 'Apel Pagi',
+            'tipe_kegiatan' => 'rutin', 'hari' => ['Senin', 'Rabu'],
+            'jam_mulai' => '07:00', 'jam_selesai' => '08:00',
+            'mode_absen' => 'Datang Saja', 'sasaran_peserta' => 'Semua Siswa', 'status' => 'Aktif',
+        ]);
+        $this->get(route('kegiatan-khusus.index', ['search' => 'APEL', 'status' => 'Aktif']))
+            ->assertOk()
+            ->assertSeeText('Apel Pagi')
+            ->assertSeeText('Senin, Rabu')
+            ->assertSeeText('07:00 - 08:00')
+            ->assertSee(route('kegiatan-khusus.scan', $kegiatan->id))
+            ->assertSee(route('kegiatan-khusus.peserta', $kegiatan->id));
+    }
+
     public function test_admin_can_crud_pengumuman(): void
     {
         $this->actingAs($this->admin, 'web');

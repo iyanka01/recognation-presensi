@@ -17,7 +17,7 @@ class UpdateGuruRequest extends FormRequest
         $guruId = is_object($guru) ? $guru->id : $guru;
 
         return [
-            'nip' => 'nullable|string|unique:guru,nip,' . $guruId,
+            'nip' => 'nullable|string|unique:guru,nip,' . $guruId . '|unique:guru,username,' . $guruId,
             'nama_lengkap' => 'required|string',
             'jenis_kelamin' => 'required|in:L,P',
             'agama' => 'required|string',
@@ -32,6 +32,13 @@ class UpdateGuruRequest extends FormRequest
             'foto_guru' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'status' => 'required|in:Aktif,Nonaktif,Pensiun,Pindah',
             'password' => 'nullable|string|min:6|confirmed',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'nip.unique' => 'NRY/NIP ini sudah digunakan oleh guru lain.',
         ];
     }
 }

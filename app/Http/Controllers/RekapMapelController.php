@@ -2,108 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Guru;
+use App\Models\JadwalPelajaran;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\PengaturanLembaga;
 use App\Models\PresensiMapel;
+use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class RekapMapelController extends Controller
 {
     public function index(Request $request)
     {
-        $departemenId = \App\Services\Security\DepartemenScopeService::resolveDepartemenId($request->query('departemen_id'));
-        $kelasId = $request->query('kelas_id');
-        $mapelId = $request->query('mapel_id');
-        $dari = $request->query('dari', Carbon::now()->startOfMonth()->toDateString());
-        $sampai = $request->query('sampai', Carbon::today()->toDateString());
+        $guruId = $this->guruId($request);
+        $departemenId = $guruId ? null : DepartemenScopeService::resolveDepartemenId($request->query('departemen_id'));
+        $data = $this->rekapData($request);
+        $kelasId = $data['kelas']?->id;
+        $mapelId = $data['mapel']?->id;
 
         $departemens = \App\Models\Departemen::orderBy('nama_departemen')->get();
+        $kelasList = $this->kelasQuery($guruId, $departemenId)
+            ->orderBy('tingkat')->orderBy('nama_rombel')->get();
 
-        // Daftar kelas difilter berdasarkan departemen jika dipilih
-        $kelasQuery = Kelas::with('waliKelas')->orderBy('tingkat')->orderBy('nama_rombel');
-        if ($departemenId && $departemenId !== 'all') {
-            $kelasQuery->where('departemen_id', $departemenId);
-        }
-        $kelasList = $kelasQuery->get();
+        $jadwal = $this->jadwalQuery($guruId)->when($kelasId, fn ($query) => $query->where('kelas_id', $kelasId));
+        $mapelIds = (clone $jadwal)->distinct()->pluck('mata_pelajaran_id');
+        $mapels = MataPelajaran::orderBy('nama_mapel')
+            ->when($guruId || ($kelasId && $mapelIds->isNotEmpty()), fn ($query) => $query->whereIn('id', $mapelIds))
+            ->get();
 
-        // Jika departemen dipilih, pastikan kelasId yang dipilih valid berada di departemen tersebut
-        if ($departemenId && $departemenId !== 'all') {
-            if ($kelasId && !$kelasList->contains('id', $kelasId)) {
-                $kelasId = null;
-            }
-        }
-
-        // Mapel yang diajarkan pada kelas terpilih (jika kelas dipilih)
-        $mapelQuery = MataPelajaran::orderBy('nama_mapel');
-        if ($kelasId) {
-            $mapelIdsInKelas = \App\Models\JadwalPelajaran::where('kelas_id', $kelasId)->pluck('mata_pelajaran_id')->unique();
-            if ($mapelIdsInKelas->isNotEmpty()) {
-                $mapelQuery->whereIn('id', $mapelIdsInKelas);
-            }
-        }
-        $mapels = $mapelQuery->get();
-
-        // Rekap agregat per siswa (HANYA jika kelas dipilih dan kelas ada)
-        $rekap = collect();
-        if ($kelasId) {
-            $targetKelas = Kelas::find($kelasId);
-            if ($targetKelas) {
-                $siswaList = $targetKelas->siswa()->orderBy('nama_lengkap')->get();
-
-                $base = PresensiMapel::query()
-                    ->selectRaw('siswa_id,
-                        SUM(status = "Hadir") as hadir,
-                        SUM(status = "Izin") as izin,
-                        SUM(status = "Sakit") as sakit,
-                        SUM(status = "Alpa") as alpa,
-                        COUNT(*) as total')
-                    ->whereBetween('tanggal', [$dari, $sampai])
-                    ->when($mapelId, function ($q) use ($mapelId) {
-                        $q->whereHas('jadwal', fn($j) => $j->where('mata_pelajaran_id', $mapelId));
-                    })
-                    ->groupBy('siswa_id');
-
-                $data = $base->get()->keyBy('siswa_id');
-
-                foreach ($siswaList as $s) {
-                    $row = $data->get($s->id);
-                    $total = (int) ($row->total ?? 0);
-                    $hadir = (int) ($row->hadir ?? 0);
-                    $rekap->push((object)[
-                        'siswa' => $s,
-                        'hadir' => $hadir,
-                        'izin' => (int) ($row->izin ?? 0),
-                        'sakit' => (int) ($row->sakit ?? 0),
-                        'alpa' => (int) ($row->alpa ?? 0),
-                        'total' => $total,
-                        'persen' => $total > 0 ? round($hadir / $total * 100, 1) : null,
-                    ]);
-                }
-            }
-        }
-
-        $selectedKelas = $kelasId ? Kelas::with(['waliKelas', 'departemen'])->find($kelasId) : null;
-        $targetGuruMapel = null;
-        if ($kelasId && $mapelId) {
-            $jadwal = \App\Models\JadwalPelajaran::with('guru')
-                ->where('kelas_id', $kelasId)
-                ->where('mata_pelajaran_id', $mapelId)
-                ->first();
-            $targetGuruMapel = $jadwal?->guru;
-        }
+        $selectedKelas = $data['kelas'];
+        $targetGuruMapel = $kelasId && $mapelId
+            ? $jadwal->with('guru')->where('mata_pelajaran_id', $mapelId)->first()?->guru
+            : null;
 
         return view('rekap-mapel.index', [
-            'rekap' => $rekap,
+            'rekap' => $data['rekap'],
+            'isGuru' => $guruId !== null,
             'departemens' => $departemens,
             'filterDepartemen' => $departemenId,
             'kelasList' => $kelasList,
             'mapels' => $mapels,
             'filterKelas' => $kelasId,
             'filterMapel' => $mapelId,
-            'dari' => $dari,
-            'sampai' => $sampai,
+            'dari' => $data['dari'],
+            'sampai' => $data['sampai'],
             'pengaturan' => PengaturanLembaga::with('kepalaSekolah')->first(),
             'selectedKelas' => $selectedKelas,
             'targetGuruMapel' => $targetGuruMapel,
@@ -113,34 +58,83 @@ class RekapMapelController extends Controller
 
     public function print(Request $request)
     {
-        // Halaman cetak memakai logika rekap yang sama, tampilan print-friendly
         return view('rekap-mapel.print', $this->rekapData($request));
+    }
+
+    public function printSiswa(Request $request, string $siswa)
+    {
+        $request->validate([
+            'kelas_id' => ['required', 'uuid'],
+            'mapel_id' => ['nullable', 'uuid'],
+            'dari' => ['required', 'date_format:Y-m-d'],
+            'sampai' => ['required', 'date_format:Y-m-d', 'after_or_equal:dari'],
+        ]);
+
+        $filter = $this->filterRekap($request);
+        $kelas = $filter['kelas'];
+        abort_unless($kelas, 404);
+        $siswa = $kelas->siswa()->findOrFail($siswa);
+        $siswa->setRelation('kelas', $kelas);
+        $dataMapel = $this->presensiQuery($filter)->where('siswa_id', $siswa->id)
+            ->with(['jadwal.mataPelajaran', 'jadwal.guru', 'jadwal.kelas'])
+            ->orderBy('tanggal')->orderBy('jadwal_id')->get()
+            ->sortBy(fn ($row) => [substr($row->tanggal, 0, 10), $row->jadwal?->jam_mulai])->values();
+
+        return response()->view('siswa-portal.presensi.cetak-ekbm', [
+            'siswa' => $siswa,
+            'dataMapel' => $dataMapel,
+            'dari' => $filter['dari'],
+            'sampai' => $filter['sampai'],
+            'lembaga' => PengaturanLembaga::first(),
+            'detailRekap' => true,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function filterRekap(Request $request): array
+    {
+        $kelasId = $request->query('kelas_id');
+        $mapelId = $request->query('mapel_id');
+        $guruId = $this->guruId($request);
+        $departemenId = $guruId ? null : DepartemenScopeService::resolveDepartemenId($request->query('departemen_id'));
+        $dari = $request->query('dari', Carbon::now()->startOfMonth()->toDateString());
+        $sampai = $request->query('sampai', Carbon::today()->toDateString());
+        $kelas = $kelasId ? $this->kelasQuery($guruId, $departemenId)->with(['waliKelas', 'departemen.kepalaSekolah'])->find($kelasId) : null;
+        $mapel = $mapelId ? MataPelajaran::find($mapelId) : null;
+
+        abort_if($guruId && $kelasId && !$kelas, 404);
+        if ($guruId && $mapelId) {
+            abort_unless($mapel && $this->jadwalQuery($guruId)
+                ->when($kelas, fn ($query) => $query->where('kelas_id', $kelas->id))
+                ->where('mata_pelajaran_id', $mapelId)->exists(), 404);
+        }
+
+        return compact('kelas', 'mapel', 'mapelId', 'guruId', 'dari', 'sampai');
+    }
+
+    private function presensiQuery(array $filter): Builder
+    {
+        return PresensiMapel::query()
+            ->whereBetween('tanggal', [$filter['dari'], $filter['sampai']])
+            ->whereHas('jadwal', fn ($jadwal) => $jadwal->where('kelas_id', $filter['kelas']->id)
+                ->when($filter['guruId'], fn ($query, $id) => $query->where('guru_id', $id))
+                ->when($filter['mapelId'], fn ($query, $id) => $query->where('mata_pelajaran_id', $id)));
     }
 
     private function rekapData(Request $request): array
     {
-        $kelasId = $request->query('kelas_id');
-        $mapelId = $request->query('mapel_id');
-        $dari = $request->query('dari', Carbon::now()->startOfMonth()->toDateString());
-        $sampai = $request->query('sampai', Carbon::today()->toDateString());
-
+        $filter = $this->filterRekap($request);
+        ['kelas' => $kelas, 'mapel' => $mapel, 'dari' => $dari, 'sampai' => $sampai] = $filter;
         $rekap = collect();
-        $kelas = null;
-        if ($kelasId) {
-            $kelas = Kelas::with('departemen.kepalaSekolah')->find($kelasId);
+        if ($kelas) {
             $siswaList = $kelas->siswa()->orderBy('nama_lengkap')->get();
 
-            $data = PresensiMapel::query()
+            $data = $this->presensiQuery($filter)
                 ->selectRaw("siswa_id,
                     SUM(CASE WHEN status = 'Hadir' THEN 1 ELSE 0 END) as hadir,
                     SUM(CASE WHEN status = 'Izin' THEN 1 ELSE 0 END) as izin,
                     SUM(CASE WHEN status = 'Sakit' THEN 1 ELSE 0 END) as sakit,
                     SUM(CASE WHEN status = 'Alpa' THEN 1 ELSE 0 END) as alpa,
                     COUNT(*) as total")
-                ->whereBetween('tanggal', [$dari, $sampai])
-                ->when($mapelId, function ($q) use ($mapelId) {
-                    $q->whereHas('jadwal', fn($j) => $j->where('mata_pelajaran_id', $mapelId));
-                })
                 ->groupBy('siswa_id')
                 ->get()
                 ->keyBy('siswa_id');
@@ -164,11 +158,30 @@ class RekapMapelController extends Controller
         return [
             'rekap' => $rekap,
             'kelas' => $kelas,
-            'mapel' => $mapelId ? MataPelajaran::find($mapelId) : null,
+            'mapel' => $mapel,
             'dari' => $dari,
             'sampai' => $sampai,
             'pengaturan' => PengaturanLembaga::first(),
         ];
+    }
+
+    private function guruId(Request $request): ?string
+    {
+        $user = $request->user();
+
+        return $user instanceof Guru ? $user->id : null;
+    }
+
+    private function jadwalQuery(?string $guruId): Builder
+    {
+        return JadwalPelajaran::query()->when($guruId, fn ($query) => $query->where('guru_id', $guruId));
+    }
+
+    private function kelasQuery(?string $guruId, ?string $departemenId): Builder
+    {
+        return Kelas::query()
+            ->when($departemenId && $departemenId !== 'all', fn ($query) => $query->where('departemen_id', $departemenId))
+            ->when($guruId, fn ($query) => $query->whereIn('id', $this->jadwalQuery($guruId)->select('kelas_id')));
     }
 
     /**

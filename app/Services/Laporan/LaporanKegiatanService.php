@@ -316,7 +316,7 @@ class LaporanKegiatanService
         $sheet->getStyle('A3:A5')->getFont()->setBold(true);
         $sheet->getStyle('E3:E5')->getFont()->setBold(true);
 
-        $headers = ['No', 'Nomor Induk (NIS/NIP)', 'Nama Lengkap', 'Tipe', 'Kelas / Jabatan', 'Jam Masuk', 'Jam Pulang', 'Status Kehadiran'];
+        $headers = ['No', 'Nomor Induk (NIS / NRY/NIP)', 'Nama Lengkap', 'Tipe', 'Kelas / Jabatan', 'Jam Masuk', 'Jam Pulang', 'Status Kehadiran'];
         $colLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
         $rowIdx = 7;

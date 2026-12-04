@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\PengaturanJam;
@@ -102,6 +103,11 @@ class SiswaAndGuruRegressionTest extends TestCase
 
     public function test_siswa_can_login_and_view_dashboard(): void
     {
+        $login = route('login', ['role' => 'siswa']);
+        $this->get(route('siswa.login'))->assertRedirect($login);
+        $this->get($login)->assertOk()->assertSeeText('Wali Murid/Santri')
+            ->assertSee("role: 'siswa'", false);
+
         // 1. Wrong password rejected
         $this->post('/siswa/login', [
             'username' => '888801',
@@ -110,14 +116,36 @@ class SiswaAndGuruRegressionTest extends TestCase
         $this->assertGuest('siswa');
 
         // 2. Correct password success
-        $this->post('/siswa/login', [
+        $this->post(route('login.post'), [
+            'role' => 'siswa',
             'username' => '888801',
             'password' => 'siswa12345',
         ])->assertRedirect(route('siswa.dashboard'));
         $this->assertAuthenticated('siswa');
 
         // 3. View dashboard
-        $this->get('/siswa/dashboard')->assertOk()->assertSee('Siti Nurhaliza');
+        $this->get('/siswa/dashboard')->assertOk()->assertSee('Siti Nurhaliza')->assertSee('class="portal-profil"', false);
+        $this->post(route('siswa.logout'))->assertRedirect($login)->assertSessionHas('success');
+        $this->assertGuest('siswa');
+    }
+
+    public function test_siswa_can_open_schedule_and_choose_a_day(): void
+    {
+        $this->travelTo(\Carbon\Carbon::create(2026, 12, 6, 12));
+        $this->actingAs($this->siswa, 'siswa');
+
+        $this->get(route('siswa.jadwal'))
+            ->assertOk()
+            ->assertViewHas('hariDipilih', 'Minggu');
+
+        $this->get(route('siswa.jadwal', ['hari' => 'Senin']))
+            ->assertOk()
+            ->assertViewHas('hariDipilih', 'Senin')
+            ->assertSee('Tidak ada jadwal pelajaran');
+
+        $this->get(route('siswa.jadwal', ['hari' => ['Senin']]))
+            ->assertOk()
+            ->assertViewHas('hariDipilih', 'Minggu');
     }
 
     public function test_siswa_can_view_presensi_history_and_print(): void
@@ -158,6 +186,39 @@ class SiswaAndGuruRegressionTest extends TestCase
         ]);
     }
 
+    public function test_admin_decisions_are_visible_in_student_and_teacher_izin_portals(): void
+    {
+        $tanggal = '2026-12-04';
+        $this->travelTo(Carbon::parse($tanggal.' 12:00'));
+        $payload = ['tanggal_mulai' => $tanggal, 'tanggal_selesai' => $tanggal, 'status' => 'Sakit'];
+
+        $this->actingAs($this->siswa, 'siswa')->post(route('siswa.izin.store'), $payload + ['keterangan' => 'Izin uji siswa'])
+            ->assertRedirect(route('siswa.izin'));
+        $this->actingAs($this->guru, 'guru')->post(route('guru.izin.store'), $payload + ['keterangan' => 'Izin uji pegawai'])
+            ->assertRedirect(route('guru.izin.index'));
+
+        $izinSiswa = Presensi::where('user_type', 'siswa')->where('user_id', $this->siswa->id)->firstOrFail();
+        $izinGuru = Presensi::where('user_type', 'guru')->where('user_id', $this->guru->id)->firstOrFail();
+        $admin = AdminUser::create([
+            'nama_lengkap' => 'Admin Izin', 'username' => 'admin_izin', 'password' => Hash::make('test-password'), 'role' => 'pusat',
+        ]);
+        $this->actingAs($admin, 'web');
+        $this->get(route('izin.index', ['tipe' => 'siswa', 'tanggal' => $tanggal]))
+            ->assertOk()->assertSeeText('Izin uji siswa')->assertDontSeeText('Izin uji pegawai');
+        $this->get(route('izin.index', ['tipe' => 'pegawai', 'tanggal' => $tanggal]))
+            ->assertOk()->assertSeeText('Izin uji pegawai')->assertDontSeeText('Izin uji siswa');
+
+        $this->post(route('izin.approve', ['id' => $izinSiswa->id, 'tipe' => 'siswa']))
+            ->assertRedirect(route('izin.index', ['tipe' => 'siswa', 'tanggal' => $tanggal]));
+        $this->post(route('izin.reject', ['id' => $izinGuru->id, 'tipe' => 'pegawai']), ['catatan_approval' => 'Bukti diperlukan'])
+            ->assertRedirect(route('izin.index', ['tipe' => 'pegawai', 'tanggal' => $tanggal]));
+
+        $this->actingAs($this->siswa, 'siswa')->get(route('siswa.izin'))
+            ->assertOk()->assertSeeText('Disetujui')->assertSeeText('Izin uji siswa');
+        $this->actingAs($this->guru, 'guru')->get(route('guru.izin.index', ['persetujuan' => 'rejected']))
+            ->assertOk()->assertSeeText('Izin uji pegawai')->assertSeeText('Ditolak')->assertSeeText('Bukti diperlukan');
+    }
+
     public function test_siswa_can_update_password_and_photo(): void
     {
         $this->actingAs($this->siswa, 'siswa');
@@ -189,13 +250,58 @@ class SiswaAndGuruRegressionTest extends TestCase
         $this->assertNotNull($this->siswa->foto_siswa);
     }
 
+    public function test_siswa_izin_preserves_attendance_and_only_counts_approved_izin(): void
+    {
+        $this->travelTo(Carbon::parse('2026-08-20 12:00'));
+        $this->actingAs($this->siswa, 'siswa');
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+        $owner = ['user_type' => 'siswa', 'user_id' => $this->siswa->id];
+        $hadir = Presensi::create($owner + ['tanggal' => $today, 'status' => 'Hadir', 'jam_masuk' => '07:00:00']);
+        $payload = [
+            'status' => 'Izin',
+            'tanggal_mulai' => $yesterday,
+            'tanggal_selesai' => $today,
+            'keterangan' => 'Acara keluarga',
+        ];
+
+        $this->from(route('siswa.izin'))->post(route('siswa.izin.store'), $payload)
+            ->assertRedirect(route('siswa.izin'))->assertSessionHasErrors('tanggal_mulai');
+        $this->assertSame('Hadir', $hadir->fresh()->status);
+        $this->assertDatabaseMissing('presensi', $owner + ['tanggal' => $yesterday]);
+
+        $payload['tanggal_selesai'] = $yesterday;
+        $this->post(route('siswa.izin.store'), $payload)->assertRedirect(route('siswa.izin'));
+        $izin = Presensi::where($owner)->whereDate('tanggal', $yesterday)->firstOrFail();
+        $this->assertSame('pending', $izin->status_approval);
+        $this->get(route('siswa.dashboard'))->assertViewHas('stat', fn ($stat) => $stat['izin'] === 0);
+
+        $izin->update(['status_approval' => 'rejected']);
+        $this->get(route('siswa.izin'))->assertSee('Ditolak');
+        $this->get(route('siswa.presensi', ['dari' => $yesterday, 'sampai' => $yesterday]))
+            ->assertViewHas('riwayatHarian', fn ($rows) => $rows->first()?->status === 'Alpa');
+
+        $izin->update(['status_approval' => 'approved']);
+        $this->get(route('siswa.dashboard'))->assertViewHas('stat', fn ($stat) => $stat['izin'] === 1);
+    }
+
+    public function test_siswa_presensi_filters_reject_invalid_or_reversed_dates(): void
+    {
+        $this->actingAs($this->siswa, 'siswa');
+        $this->get(route('siswa.presensi', ['dari' => '2026-02-30']))
+            ->assertRedirect(route('siswa.presensi'))->assertSessionHasErrors('dari');
+        $this->get(route('siswa.presensi'))->assertOk()->assertSee('Tanggal mulai tidak valid.');
+        $this->get(route('siswa.presensi.cetak', ['dari' => '2026-03-01', 'sampai' => '2026-02-28']))
+            ->assertRedirect(route('siswa.presensi'))->assertSessionHasErrors('sampai');
+    }
+
     // ==================== GURU PORTAL REGRESSION ====================
 
     public function test_guru_can_view_dashboard_and_common_pages(): void
     {
         $this->actingAs($this->guru, 'guru');
 
-        $this->get('/dashboard')->assertOk()->assertSee('Fajar Nugraha');
+        $this->get('/dashboard')->assertOk()->assertSee('Fajar Nugraha')->assertSeeText('NRY/NIP')->assertSeeText('Daftar Wajah')->assertSee(route('guru.face-scan'))->assertSee('class="portal-profil"', false);
         $this->get('/monitoring-kbm')->assertOk();
         $this->get('/rekap-mapel')->assertOk();
         $this->get('/guru/jadwal')->assertOk();
@@ -214,6 +320,11 @@ class SiswaAndGuruRegressionTest extends TestCase
             'tanggal_selesai' => now()->toDateString(),
             'keterangan' => 'Demam tinggi dan istirahat dokter',
         ])->assertRedirect(route('guru.izin.index'))->assertSessionHas('success');
+
+        $this->get(route('guru.izin.index', ['status' => 'Sakit', 'persetujuan' => 'pending']))
+            ->assertOk()->assertViewHas('riwayat', fn ($riwayat) => $riwayat->count() === 1);
+        $this->get(route('guru.izin.index', ['status' => 'Sakit', 'persetujuan' => 'approved']))
+            ->assertOk()->assertViewHas('riwayat', fn ($riwayat) => $riwayat->isEmpty());
 
         $this->assertDatabaseHas('presensi', [
             'user_type' => 'guru',
@@ -253,8 +364,9 @@ class SiswaAndGuruRegressionTest extends TestCase
         $this->get(route('guru.akun'))
             ->assertOk()
             ->assertSee('Pengaturan Profil', false)
-            ->assertSee('Data Profil', false)
-            ->assertSee('Keamanan & Ubah Password', false);
+            ->assertSeeText('NRY/NIP')
+            ->assertSee('Ganti foto')
+            ->assertSee('Ubah Kata Sandi');
 
         // 2. Update profil & tanggal lahir
         $this->put(route('guru.akun.profil'), [
@@ -277,6 +389,24 @@ class SiswaAndGuruRegressionTest extends TestCase
         $this->guru->refresh();
         $this->assertNotNull($this->guru->foto_guru);
         Storage::disk('public')->assertExists($this->guru->foto_guru);
+    }
+
+    public function test_guru_can_view_own_daily_attendance_history(): void
+    {
+        $today = Carbon::parse('2026-12-07 15:00:00');
+        $this->travelTo($today);
+        \App\Models\Presensi::create([
+            'user_type' => 'guru', 'user_id' => $this->guru->id, 'tanggal' => $today->toDateString(),
+            'jam_masuk' => '06:15:00', 'jam_pulang' => '13:42:00', 'status' => 'Hadir',
+            'alasan_pulang_awal' => 'Urusan keluarga',
+        ]);
+        $this->actingAs($this->guru, 'guru')->get(route('guru.presensi.index'))
+            ->assertOk()->assertSeeText('Riwayat 7 Hari Terakhir')
+            ->assertSeeText('06:15')->assertSeeText('13:42')->assertSeeText('Urusan keluarga');
+
+        $this->get(route('guru.rekap-kehadiran.index', [
+            'periode' => 'mingguan', 'tanggal' => $today->toDateString(), 'id' => $this->siswa->id,
+        ]))->assertOk()->assertSeeText('Rekap Kehadiran')->assertViewHas('rekap', fn ($rekap) => $rekap['hadir'] === 1);
     }
 
     public function test_guru_manual_checkin_validates_schedule_and_geofence(): void

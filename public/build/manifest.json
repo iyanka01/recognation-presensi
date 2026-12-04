@@ -1,6 +1,17 @@
 {
+  "_jszip.min-EIE_Ma4E.js": {
+    "file": "assets/jszip.min-EIE_Ma4E.js",
+    "name": "jszip.min",
+    "isDynamicEntry": true
+  },
+  "node_modules/html2canvas/dist/html2canvas.esm.js": {
+    "file": "assets/html2canvas.esm-DXEQVQnt.js",
+    "name": "html2canvas.esm",
+    "src": "node_modules/html2canvas/dist/html2canvas.esm.js",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-rEji_OLo.css",
+    "file": "assets/app-CJoVDWI7.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,5 +24,15 @@
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
+  },
+  "resources/js/cetak-kartu.js": {
+    "file": "assets/cetak-kartu-BWeqJl-a.js",
+    "name": "cetak-kartu",
+    "src": "resources/js/cetak-kartu.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/html2canvas/dist/html2canvas.esm.js",
+      "_jszip.min-EIE_Ma4E.js"
+    ]
   }
 }

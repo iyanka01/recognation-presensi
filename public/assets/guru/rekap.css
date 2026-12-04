@@ -1,0 +1,35 @@
+.guru-rekap { display:grid; gap:.8rem; }
+.guru-rekap-banner, .guru-rekap-filter, .guru-rekap-ringkasan { border-radius:1rem; padding:1rem; }
+.guru-rekap-banner { color:white; background:linear-gradient(115deg,#143f33,#207559); }
+.guru-rekap-banner h1 { font-size:1.3rem; font-weight:750; }
+.guru-rekap-banner p { color:#d5eee2; font-size:.8rem; }
+.guru-rekap-filter, .guru-rekap-ringkasan { background:white; border:1px solid var(--guru-line); }
+.guru-rekap-filter { display:flex; flex-wrap:wrap; align-items:end; gap:.55rem; }
+.guru-rekap-filter label { display:grid; gap:.3rem; flex:1 1 8rem; min-width:0; font-size:.77rem; font-weight:700; }
+.guru-rekap-filter input, .guru-rekap-filter select { min-width:0; min-height:2.4rem; border:1px solid #aebfb5; border-radius:.5rem; padding:.35rem .5rem; }
+.guru-rekap-filter button, .guru-rekap-mapel { padding:.65rem .8rem; border-radius:.5rem; background:var(--guru-green); color:white; font-size:.76rem; font-weight:700; cursor:pointer; }
+.guru-rekap-filter button:hover, .guru-rekap-mapel:hover { background:var(--guru-green-hover); }
+.guru-rekap-mapel { display:flex; gap:.5rem; justify-content:space-between; }
+.guru-rekap-ringkasan h2 { font-weight:750; }
+.guru-rekap-ringkasan dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(5rem,1fr)); gap:.45rem; margin:.7rem 0; }
+.guru-rekap-ringkasan dl div { padding:.5rem; border-radius:.55rem; background:#edf5ef; color:#234a3a; }
+.guru-rekap-ringkasan dt, .guru-rekap-ringkasan p { font-size:.76rem; }
+.guru-rekap-ringkasan dd { font-weight:750; }
+
+.guru-rekap-persentase { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding-top: .75rem; border-top: 1px solid #e2ece6; }
+.guru-rekap-cincin { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: conic-gradient(#118251 var(--hadir), #e1eee6 0); }
+.guru-rekap-cincin span { display: grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 50%; background: white; color: #123f32; font-size: .9rem; font-weight: 800; }
+.guru-rekap-persentase p span { color: #52695e; }
+
+.guru-rekap-tab { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.2rem; border:1px solid var(--guru-line); background:white; padding:.23rem; border-radius:.8rem; }
+.guru-rekap-tab a { color:#3b594b; text-align:center; padding:.56rem .15rem; border-radius:.6rem; font-size:.78rem; font-weight:700; }
+.guru-rekap-tab a[aria-current] { color:white; background:#126444; }
+.guru-rekap-tab a:hover:not([aria-current]) { background:#e9f4ec; }
+.guru-rekap-periode { display:grid; grid-template-columns:2.5rem 1fr 2.5rem; align-items:center; gap:.4rem; padding:.3rem; border:1px solid var(--guru-line); border-radius:.65rem; background:white; color:var(--guru-ink); text-align:center; }
+.guru-rekap-periode a, .guru-rekap-periode > span { display:grid; place-items:center; height:2.25rem; border-radius:.4rem; font-size:1.35rem; }
+.guru-rekap-periode a { background:#e8f5eb; }
+.guru-rekap-periode a:hover { background:#d3ebdb; }
+.guru-rekap-periode > span { color:#adbbb3; }
+.guru-rekap-periode strong { font-size:.78rem; }
+.guru-rekap-lompat summary { color:#235d45; font-weight:700; font-size:.76rem; cursor:pointer; }
+.guru-rekap-lompat form { margin-top:.45rem; }

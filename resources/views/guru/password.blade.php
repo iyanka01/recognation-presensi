@@ -63,7 +63,7 @@
                     <span class="font-bold text-slate-700">{{ $guru->nama_lengkap }}</span>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-slate-400 font-medium">NIP / Username:</span>
+                    <span class="text-slate-400 font-medium">NRY/NIP / Username:</span>
                     <span class="font-bold text-sky-700">{{ $guru->username ?: ($guru->nip ?: '-') }}</span>
                 </div>
             </div>

@@ -1,0 +1,35 @@
+.page-content:has(.guru-rekap-mapel-view) { max-width: 52rem; }
+.guru-rekap-mapel-view { min-width: 0; }
+.rekap-mapel-header { padding: 1rem; border: 1px solid var(--guru-line); border-radius: 1rem; background: var(--guru-surface); }
+.rekap-mapel-actions { display: flex; flex-wrap: wrap; width: 100%; }
+.rekap-mapel-actions > * { flex: 1 1 auto; min-height: 2.7rem; justify-content: center; }
+.rekap-mapel-actions > a { color: var(--guru-green); border: 1px solid var(--guru-line); background: white; box-shadow: none; }
+.rekap-mapel-actions > a:hover { background: #e0efe6; }
+.guru-rekap-mapel-view .rekap-mapel-filter { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; padding: .9rem; border-color: var(--guru-line); }
+.rekap-mapel-filter > div { min-width: 0; }
+.rekap-mapel-filter label { color: var(--guru-muted); text-transform: none; letter-spacing: normal; }
+.rekap-mapel-filter input, .rekap-mapel-filter select { min-width: 0; min-height: 2.65rem; padding-inline: .45rem; font-size: 1rem; border-color: var(--guru-line); }
+.rekap-mapel-filter > button { grid-column: 1 / -1; min-height: 2.75rem; }
+.rekap-mapel-hasil, .rekap-mapel-kartu-judul { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem .7rem; }
+.rekap-mapel-hasil { margin: 0 0 .65rem; color: var(--guru-ink); }
+.rekap-mapel-hasil h2, .rekap-mapel-kartu h3 { font-weight: 750; overflow-wrap: anywhere; }
+.rekap-mapel-hasil span { color: var(--guru-muted); font-size: .78rem; }
+.rekap-mapel-kartu-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: .65rem; }
+.rekap-mapel-kartu, .rekap-mapel-kosong { min-width: 0; padding: .8rem; background: white; border: 1px solid var(--guru-line); border-radius: .85rem; }
+.rekap-mapel-kosong { font-size: .85rem; color: var(--guru-muted); }
+.rekap-mapel-kartu h3 { min-width: 0; font-size: .92rem; }
+.rekap-mapel-persen { border-radius: .5rem; padding: .2rem .5rem; background: #e8f3ed; color: #215a43; font-size: .72rem; font-weight: 750; }
+.rekap-mapel-kartu dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .3rem; margin: .6rem 0 0; }
+.rekap-mapel-kartu dl > div { padding: .35rem .1rem; border-radius: .45rem; text-align: center; }
+.rekap-mapel-kartu dt { font-size: .69rem; }
+.rekap-mapel-kartu dd { font-weight: 750; font-variant-numeric: tabular-nums; }
+.rekap-mapel-status-hadir { color: #20573a; background: #e2f3e9; }
+.rekap-mapel-status-izin { color: #254a76; background: #eaf2fc; }
+.rekap-mapel-status-sakit { color: #704b17; background: #fff4da; }
+.rekap-mapel-status-alpa { color: #893543; background: #fae9ed; }
+@media (min-width: 680px) {
+    .rekap-mapel-actions { width: auto; min-width: 12rem; }
+    .guru-rekap-mapel-view .rekap-mapel-filter { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .rekap-mapel-filter > button { justify-self: end; }
+}
+@media (max-width: 345px) { .guru-rekap-mapel-view .rekap-mapel-filter { grid-template-columns: minmax(0,1fr); } }

@@ -3,218 +3,15 @@
 @section('title', 'Data Guru')
 
 @section('content')
-<div class="space-y-6" x-data="guruPageController()">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div class="relative w-full sm:w-96">
-            <input type="text" x-model="searchQuery" placeholder="Cari guru..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-[7px] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm">
-            <i class="ti ti-search text-slate-400 absolute left-3 top-3 text-base"></i>
-        </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
-            <button type="button" @click="openSyncModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-[7px] flex items-center justify-center gap-2 transition-all shadow-sm w-full sm:w-auto">
-                <i class="ti ti-brand-telegram text-base"></i>
-                Sinkronkan Telegram
-            </button>
-            <button type="button" @click="$dispatch('open-guru-import-modal')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-[7px] flex items-center justify-center gap-2 transition-all shadow-sm w-full sm:w-auto">
-                <i class="ti ti-file-spreadsheet text-base"></i>
-                Import Excel
-            </button>
-            <a href="{{ route('guru.create') }}" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs rounded-[7px] flex items-center gap-2 transition-all shadow-sm w-full sm:w-auto justify-center">
-                <i class="ti ti-plus text-base"></i>
-                Tambah Guru
-            </a>
-        </div>
-    </div>
+<div class="mx-auto max-w-7xl space-y-5" x-data="guruPageController()">
+    <x-admin.page-header judul="Data Guru" deskripsi="Kelola profil, jabatan, dan kartu identitas guru serta pegawai." ikon="ti-users">
+        <a href="{{ route('guru.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-blue-950 hover:bg-blue-50">
+            <i class="ti ti-plus" aria-hidden="true"></i> Tambah Guru
+        </a>
+    </x-admin.page-header>
 
-    <!-- Data Table -->
-    <div x-data="{ selected: [], selectAll: false, toggleAll() { this.selectAll = !this.selectAll; if (this.selectAll) { this.selected = Array.from(document.querySelectorAll('.guru-checkbox:not([style*=\'display: none\'])')).map(cb => cb.value); } else { this.selected = []; } } }" class="bg-white rounded-[7px] shadow-[rgba(145,158,171,0.2)_0px_0px_2px_0px,rgba(145,158,171,0.12)_0px_12px_24px_-4px] border border-slate-200 overflow-hidden">
-        
-        <!-- Bulk Delete Action Bar -->
-        <div x-show="selected.length > 0" x-transition class="bg-rose-50 px-6 py-3 border-b border-rose-100 flex items-center justify-between" style="display: none;">
-            <span class="text-sm font-semibold text-rose-700">
-                <span x-text="selected.length"></span> guru dipilih
-            </span>
-            <form action="{{ route('guru.bulkDestroy') }}" method="POST" @submit.prevent="if(selected.length > 0 && confirm('Apakah Anda yakin ingin menghapus ' + selected.length + ' guru terpilih?')) $el.submit()">
-                @csrf
-                <template x-for="id in selected">
-                    <input type="hidden" name="ids[]" :value="id">
-                </template>
-                <button type="submit" :disabled="selected.length === 0" :class="selected.length === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-rose-700 shadow-rose-200'" class="px-4 py-2 bg-rose-600 text-white text-xs font-semibold rounded-[7px] transition-colors flex items-center gap-2 shadow-sm">
-                    <i class="ti ti-trash text-sm"></i>
-                    Hapus Terpilih
-                </button>
-            </form>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-                        <th class="py-2.5 px-3 w-10 text-center">
-                            <input type="checkbox" @click="toggleAll()" :checked="selectAll" class="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                        </th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600">NAMA GURU</th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600">NRY / NIP</th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600 text-center">L/P</th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600">ROLE / JABATAN</th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600">STATUS</th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600">JOINED</th>
-                        <th class="py-2.5 px-3 font-semibold text-slate-600 text-right">ACTIONS</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-xs">
-                    @forelse($guru as $index => $g)
-                    <tr x-show="isRowVisible('{{ $g->id }}')"
-                        class="hover:bg-slate-50/70 transition-colors" :class="{'bg-rose-50/30': selected.includes('{{ $g->id }}')}">
-                        <td class="py-2.5 px-3 text-center">
-                            <input type="checkbox" value="{{ $g->id }}" x-model="selected" class="guru-checkbox w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                        </td>
-                        <td class="py-2.5 px-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="relative shrink-0 cursor-pointer" 
-                                     @if($g->foto_wajah)
-                                     @click="$dispatch('preview-face', { name: '{{ addslashes($g->nama_lengkap) }}', nip: '{{ $g->nip ?? '-' }}', photo: '{{ asset('storage/' . $g->foto_wajah) }}', registeredAt: '{{ $g->updated_at ? $g->updated_at->format('d M Y H:i') : '-' }}' })"
-                                     title="Klik untuk melihat foto pendaftaran wajah"
-                                     @else
-                                     title="{{ $g->foto_guru ? 'Foto Profil Guru' : 'Belum Ada Foto' }}"
-                                     @endif>
-                                    @if($g->foto_wajah)
-                                        <img src="{{ asset('storage/' . $g->foto_wajah) }}" alt="{{ $g->nama_lengkap }}" class="w-8 h-8 rounded-full object-cover border border-emerald-300 shadow-sm">
-                                    @elseif($g->foto_guru)
-                                        <img src="{{ asset('storage/' . $g->foto_guru) }}" alt="{{ $g->nama_lengkap }}" class="w-8 h-8 rounded-full object-cover border border-slate-200">
-                                    @else
-                                        <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs border border-blue-100">
-                                            {{ substr($g->nama_lengkap, 0, 1) }}
-                                        </div>
-                                    @endif
-                                    <!-- Indicator dot at bottom right -->
-                                    <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white {{ $g->foto_wajah || $g->face_descriptor ? 'bg-emerald-500' : 'bg-slate-400' }}" title="{{ $g->foto_wajah || $g->face_descriptor ? 'Wajah Terdaftar' : 'Belum Ada Face ID' }}"></span>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="font-bold text-slate-800 text-xs leading-tight truncate">{{ $g->nama_lengkap }}</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">
-                            <span class="font-mono text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-[5px] border border-slate-200">
-                                {{ $g->nip ?? '-' }}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold {{ $g->jenis_kelamin == 'L' ? 'bg-indigo-50 text-indigo-600' : 'bg-pink-50 text-pink-600' }}" title="{{ $g->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}">
-                                {{ $g->jenis_kelamin }}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-3">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                <i class="ti ti-briefcase text-[11px]"></i>
-                                <span>{{ $g->jabatan ?? 'Guru Pengajar' }}</span>
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">
-                            <div class="flex flex-col gap-0.5">
-                                @if($g->status == 'Aktif')
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                        Active
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                        Inactive
-                                    </span>
-                                @endif
-                                
-                                <span class="inline-flex items-center gap-1 text-[10px] {{ $g->foto_wajah || $g->face_descriptor ? 'text-emerald-600' : 'text-slate-400' }}">
-                                    <i class="ti {{ $g->foto_wajah || $g->face_descriptor ? 'ti-face-id' : 'ti-face-id-error' }} text-[11px]"></i>
-                                    {{ $g->foto_wajah || $g->face_descriptor ? 'Face ID Ready' : 'No Face ID' }}
-                                </span>
-                            </div>
-                        </td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-[11px] text-slate-500 font-medium">
-                            {{ $g->created_at ? $g->created_at->format('M d, Y') : '-' }}
-                        </td>
-                        <td class="py-2.5 px-3 text-right">
-                            <div class="flex items-center justify-end gap-1">
-
-                                {{-- Tombol Reset Wajah --}}
-                                @if(!empty($g->face_descriptor) || !empty($g->foto_wajah))
-                                <form action="{{ route('guru.reset-face', $g->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mereset pendaftaran wajah untuk guru {{ addslashes($g->nama_lengkap) }}?\n\nGuru harus memindai ulang wajahnya untuk absensi.');" class="inline">
-                                    @csrf
-                                    <button type="submit" class="p-1 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-[6px] transition-colors" title="Reset Pendaftaran Wajah">
-                                        <i class="ti ti-rotate-clockwise text-sm"></i>
-                                    </button>
-                                </form>
-                                @endif
-
-                                <!-- View QR / ID Card Button -->
-                                <button type="button" @click="$dispatch('open-qr', { id: '{{ $g->id }}', name: '{{ addslashes($g->nama_lengkap) }}', code: '{{ $g->nip ?? 'N/A' }}', printUrl: '{{ route('guru.id-card', $g->id) }}' })" class="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-[6px] transition-colors" title="Lihat QR Code & ID Card">
-                                    <i class="ti ti-eye text-sm"></i>
-                                </button>
-                                
-                                <!-- Edit Button -->
-                                <a href="{{ route('guru.edit', $g->id) }}" class="p-1 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-[6px] transition-colors" title="Edit">
-                                    <i class="ti ti-pencil text-sm"></i>
-                                </a>
-
-                                <!-- Delete Button -->
-                                <form action="{{ route('guru.destroy', $g->id) }}" method="POST" onsubmit="return confirm('Hapus guru ini?');" class="inline">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-[6px] transition-colors" title="Hapus">
-                                        <i class="ti ti-trash text-sm"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="8" class="p-8 text-center text-slate-400">
-                            <i class="ti ti-users-minus text-3xl mb-1 block"></i>
-                            Belum ada data guru.
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Table Footer: Pagination matching the user's design -->
-        <div class="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-medium">
-            <div>
-                Menampilkan <span class="font-bold text-slate-700" x-text="filteredTotal === 0 ? 0 : ((currentPage - 1) * perPage + 1)"></span> - <span class="font-bold text-slate-700" x-text="Math.min(currentPage * perPage, filteredTotal)"></span> dari <span class="font-bold text-slate-700" x-text="filteredTotal"></span> guru
-            </div>
-            <!-- Pagination Controls matching image style -->
-            <div class="flex items-center gap-1.5" x-show="totalPages > 1">
-                <!-- Prev -->
-                <button type="button" @click="prevPage()" :disabled="currentPage === 1" 
-                        class="w-8 h-8 rounded-[7px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors">
-                    <i class="ti ti-chevron-left text-xs"></i>
-                </button>
-
-                <!-- Page numbers -->
-                <template x-for="p in paginationPages" :key="p">
-                    <div>
-                        <template x-if="p === '...'">
-                            <span class="w-8 h-8 flex items-center justify-center text-slate-400 font-semibold">...</span>
-                        </template>
-                        <template x-if="p !== '...'">
-                            <button type="button" @click="goToPage(p)" 
-                                    class="w-8 h-8 rounded-[7px] font-semibold text-xs flex items-center justify-center transition-all"
-                                    :class="currentPage === p ? 'bg-teal-500 text-white shadow-sm' : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'"
-                                    x-text="p">
-                            </button>
-                        </template>
-                    </div>
-                </template>
-
-                <!-- Next -->
-                <button type="button" @click="nextPage()" :disabled="currentPage === totalPages" 
-                        class="w-8 h-8 rounded-[7px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors">
-                    <i class="ti ti-chevron-right text-xs"></i>
-                </button>
-            </div>
-        </div>
-    </div>
+    @include('guru.filter-master')
+    @include('guru.tabel-master')
 
     <!-- Modal Preview Foto Wajah Guru -->
     <div x-data="{ open: false, data: null }"
@@ -247,7 +44,7 @@
                     </span>
                 </div>
                 <h4 class="font-bold text-base text-slate-800" x-text="data?.name"></h4>
-                <p class="text-slate-500 text-xs mt-0.5">NIP: <span class="font-medium text-slate-700" x-text="data?.nip"></span></p>
+                <p class="text-slate-500 text-xs mt-0.5">NRY/NIP: <span class="font-medium text-slate-700" x-text="data?.nip"></span></p>
                 <div class="mt-3 px-3 py-1.5 bg-slate-50 border border-slate-100 rounded-xl text-[11px] text-slate-500">
                     Waktu Scan: <span class="font-semibold text-slate-700" x-text="data?.registeredAt"></span>
                 </div>
@@ -296,7 +93,7 @@
                     <div id="qrcode-container"></div>
                 </div>
                 <h4 class="font-bold text-lg text-slate-800" x-text="data?.name"></h4>
-                <p class="text-slate-500 text-sm mt-1">NIP: <span x-text="data?.code"></span></p>
+                <p class="text-slate-500 text-sm mt-1">NRY/NIP: <span x-text="data?.code"></span></p>
             </div>
             
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 text-center">
@@ -328,7 +125,7 @@
                             <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
                                 <h3 class="text-base font-semibold leading-6 text-slate-900" id="modal-title">Sinkronisasi Telegram Massal</h3>
                                 <div class="mt-2">
-                                    <p class="text-sm text-slate-500 mb-4">Pastikan guru telah mengirim pesan ke Bot Telegram dengan format <code class="bg-slate-100 px-2 py-1 rounded text-slate-700">/sync No_HP</code> atau <code class="bg-slate-100 px-2 py-1 rounded text-slate-700">/sync NIP</code> sebelum Anda memulai sinkronisasi.</p>
+                                    <p class="text-sm text-slate-500 mb-4">Pastikan guru telah mengirim pesan ke Bot Telegram dengan format <code class="bg-slate-100 px-2 py-1 rounded text-slate-700">/sync No_HP</code> atau <code class="bg-slate-100 px-2 py-1 rounded text-slate-700">/sync NRY/NIP</code> sebelum Anda memulai sinkronisasi.</p>
                                     
                                     <div x-show="syncLoading" class="text-center py-4">
                                         <svg class="animate-spin h-8 w-8 text-sky-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -389,7 +186,7 @@
                                 </div>
                                 <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
                                     <h3 class="text-base font-semibold leading-6 text-slate-900" id="modal-title">Import Data Guru</h3>
-                                    <p class="text-sm text-slate-500 mb-2">Pilih file Excel (.xlsx) atau CSV untuk mengunggah data guru secara massal. Format NIP dan No HP menggunakan tanda petik satu di depan (misal: <code>'1980...</code>) dan format tanggal lahir menggunakan <strong>DD-MM-YYYY</strong> (contoh: <code>15-01-1980</code>). Password default akun guru yang di-import: <code>guru123</code>.</p>
+                                    <p class="text-sm text-slate-500 mb-2">Pilih file Excel (.xlsx) atau CSV untuk mengunggah data guru secara massal. Format NRY/NIP dan No HP menggunakan tanda petik satu di depan (misal: <code>'1980...</code>) dan format tanggal lahir menggunakan <strong>DD-MM-YYYY</strong> (contoh: <code>15-01-1980</code>). Password default akun guru yang di-import: <code>guru123</code>.</p>
                                     
                                     <a href="{{ route('guru.downloadTemplate') }}" class="inline-flex items-center gap-2 text-xs sm:text-sm text-emerald-700 hover:text-emerald-800 font-bold mb-5 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2.5 rounded-xl transition-all border border-emerald-200 shadow-sm">
                                         <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -397,6 +194,19 @@
                                     </a>
 
                                     <div class="mt-2">
+                                        @if($isPusat)
+                                            <label for="tujuan-impor-guru" class="mb-1 block text-sm font-semibold text-slate-800">Departemen tujuan</label>
+                                            <select id="tujuan-impor-guru" name="departemen_id" class="mb-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                                <option value="">Tanpa penetapan departemen</option>
+                                                @foreach($departemens as $dep)
+                                                    <option value="{{ $dep->id }}" @selected(old('departemen_id', $departemenId) === $dep->id)>{{ $dep->nama_departemen }}</option>
+                                                @endforeach
+                                            </select>
+                                        @else
+                                            <p class="mb-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
+                                                Departemen tujuan <strong>{{ auth()->guard('web')->user()?->departemen?->nama_departemen }}</strong>
+                                            </p>
+                                        @endif
                                         <label for="file_import_guru" class="block text-sm font-medium leading-6 text-slate-900">Pilih File (.xlsx, .xls, .csv)</label>
                                         <input type="file" name="file_import" id="file_import_guru" accept=".xlsx,.xls,.csv" required class="mt-2 block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-sky-200 rounded-xl cursor-pointer">
                                     </div>

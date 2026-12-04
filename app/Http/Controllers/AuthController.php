@@ -136,7 +136,7 @@ class AuthController extends Controller
         \App\Services\Security\SecurityLogService::log('auth.login.failed', 'unknown', null, $usernameInput, ['role_preference' => $rolePreference, 'reason' => 'invalid_credentials']);
 
         return back()->withErrors([
-            'username' => 'NIP/NIS atau kata sandi yang Anda masukkan salah.',
+            'username' => 'NIS / NRY/NIP atau kata sandi yang Anda masukkan salah.',
         ])->onlyInput('username');
     }
 

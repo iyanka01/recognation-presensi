@@ -9,7 +9,7 @@
         <aside class="unit-head">
             <h2 class="font-semibold">Kepala sekolah</h2>
             <p>{{ $departemen->kepalaSekolah?->nama_lengkap ?? 'Belum ditetapkan oleh admin utama.' }}</p>
-            @if($departemen->kepalaSekolah?->nip)<p>NIP {{ $departemen->kepalaSekolah->nip }}</p>@endif
+            @if($departemen->kepalaSekolah?->nip)<p>NRY/NIP {{ $departemen->kepalaSekolah->nip }}</p>@endif
             <small>Penandatangan laporan mengikuti penetapan kepala sekolah di admin utama.</small>
         </aside>
         <form method="POST" enctype="multipart/form-data" action="{{ route('pengaturan-departemen.update') }}"

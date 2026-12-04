@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\JadwalPelajaran;
 use App\Models\PengaturanLembaga;
-use App\Models\PresensiMapel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,13 +15,16 @@ class GuruJadwalController extends Controller
     public function index(Request $request)
     {
         $guru = Auth::guard('guru')->user();
-        $hariIni = Carbon::now()->locale('id')->dayName;
-
-        // Ambil filter hari aktif dari request, default hari ini jika ada jadwal, atau hari pertama yang memiliki jadwal
-        $selectedHari = $request->query('hari', $hariIni);
-        if (!in_array($selectedHari, self::HARI)) {
-            $selectedHari = $hariIni;
+        $now = Carbon::now();
+        $today = $now->copy()->startOfDay();
+        $filters = $request->validate(['tanggal' => 'nullable|date_format:Y-m-d']);
+        $tanggal = isset($filters['tanggal']) ? Carbon::parse($filters['tanggal']) : $today->copy();
+        $hariLama = $request->query('hari');
+        if (!isset($filters['tanggal']) && in_array($hariLama, self::HARI, true)) {
+            $tanggal->startOfWeek(Carbon::MONDAY)->addDays(array_search($hariLama, self::HARI, true));
         }
+        $selectedHari = self::HARI[$tanggal->dayOfWeekIso - 1];
+        $awalPekan = $tanggal->copy()->startOfWeek(Carbon::MONDAY);
 
         // Ambil seluruh jadwal guru ini
         $allJadwals = JadwalPelajaran::with(['kelas.siswa', 'mataPelajaran'])
@@ -32,21 +34,19 @@ class GuruJadwalController extends Controller
 
         // Kelompokkan per hari
         $jadwalPerHari = [];
-        foreach (self::HARI as $h) {
+        $tanggalPerHari = [];
+        foreach (self::HARI as $index => $h) {
             $jadwalPerHari[$h] = $allJadwals->where('hari', $h)->values();
+            $tanggalPerHari[$h] = $awalPekan->copy()->addDays($index);
         }
-
-        $now = Carbon::now();
-        $todayStr = Carbon::today()->toDateString();
 
         // Tambahkan metadata status jam untuk hari terpilih jika hari terpilih adalah hari ini
         foreach ($jadwalPerHari[$selectedHari] as $j) {
-            $j->total_terisi = PresensiMapel::where('jadwal_id', $j->id)->whereDate('tanggal', $todayStr)->count();
             $j->total_siswa = $j->kelas ? $j->kelas->siswa->count() : 0;
 
-            if ($selectedHari === $hariIni) {
-                $start = Carbon::today()->setTimeFromTimeString($j->jam_mulai);
-                $end   = Carbon::today()->setTimeFromTimeString($j->jam_selesai);
+            if ($tanggal->isSameDay($today)) {
+                $start = $tanggal->copy()->setTimeFromTimeString($j->jam_mulai);
+                $end   = $tanggal->copy()->setTimeFromTimeString($j->jam_selesai);
                 $j->can_absen = $now->between($start, $end);
                 $j->is_past   = $now->gt($end);
                 $j->is_future = $now->lt($start);
@@ -65,7 +65,9 @@ class GuruJadwalController extends Controller
         return view('guru.jadwal.index', [
             'guru' => $guru,
             'hariList' => self::HARI,
-            'hariIni' => $hariIni,
+            'today' => $today,
+            'tanggal' => $tanggal,
+            'tanggalPerHari' => $tanggalPerHari,
             'selectedHari' => $selectedHari,
             'jadwalPerHari' => $jadwalPerHari,
             'currentJadwals' => $jadwalPerHari[$selectedHari],

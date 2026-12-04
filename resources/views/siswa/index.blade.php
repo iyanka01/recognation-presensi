@@ -363,7 +363,11 @@
                                         <span>Download Template Excel (.xlsx)</span>
                                     </a>
 
-                                    @if($departemens->isEmpty())
+                                    @if(!auth()->guard('web')->user()?->isPusat())
+                                        <p class="mb-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
+                                            Departemen tujuan <strong>{{ auth()->guard('web')->user()?->departemen?->nama_departemen }}</strong>
+                                        </p>
+                                    @elseif($departemens->isEmpty())
                                         <!-- Peringatan Jika Departemen Belum Dibuat -->
                                         <div class="p-3.5 mb-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
                                             <i class="ti ti-alert-triangle text-amber-600 text-lg shrink-0 mt-0.5"></i>

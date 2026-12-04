@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Guru\StoreGuruRequest;
 use App\Http\Requests\Guru\UpdateGuruRequest;
+use App\Models\Departemen;
 use App\Models\Guru;
 use App\Services\Security\DepartemenScopeService;
 use Illuminate\Http\Request;
@@ -14,14 +15,18 @@ class GuruController extends Controller
 {
     const PASSWORD_DEFAULT = 'guru123';
 
-    public function index()
+    public function index(Request $request)
     {
-        $scopedDepId = DepartemenScopeService::currentDepartemenId();
+        $isPusat = $request->user('web')?->isPusat();
+        $departemenId = $isPusat
+            ? ($request->validate(['departemen_id' => 'nullable|uuid|exists:departemen,id'])['departemen_id'] ?? null)
+            : DepartemenScopeService::currentDepartemenId();
+        $departemens = $isPusat ? Departemen::orderBy('nama_departemen')->get(['id', 'nama_departemen']) : collect();
         $guru = DepartemenScopeService::applyGuruDepartemenFilter(
             Guru::latest(),
-            $scopedDepId
+            $departemenId
         )->get();
-        return view('guru.index', compact('guru'));
+        return view('guru.index', compact('guru', 'isPusat', 'departemens', 'departemenId'));
     }
 
     public function create()
@@ -37,18 +42,17 @@ class GuruController extends Controller
     public function store(StoreGuruRequest $request)
     {
         $validated = $request->validated();
-        $validated['departemen_id'] = DepartemenScopeService::resolveDepartemenId($validated['departemen_id'] ?? null);
+        $scope = DepartemenScopeService::currentDepartemenId();
+        abort_unless($scope || $request->user('web')->isPusat(), 403);
 
         if ($request->hasFile('foto_guru')) {
             $fotoPath = $request->file('foto_guru')->store('foto_guru', 'public');
             $validated['foto_guru'] = $fotoPath;
         }
 
-        $departemenIds = $validated['departemen_ids'] ?? (!empty($validated['departemen_id']) ? [$validated['departemen_id']] : []);
+        $departemenIds = $scope ? [$scope] : ($validated['departemen_ids'] ?? array_filter([$validated['departemen_id'] ?? null]));
+        $departemenIds = array_values(array_unique($departemenIds));
         unset($validated['departemen_ids']);
-        if (DepartemenScopeService::currentDepartemenId()) {
-            $departemenIds = [DepartemenScopeService::currentDepartemenId()];
-        }
         $validated['departemen_id'] = $departemenIds[0] ?? null;
 
         // Auto-generate akun login guru (username = NIP, password custom atau default)
@@ -157,9 +161,12 @@ class GuruController extends Controller
 
     public function printIdCard($id)
     {
-        $user = Guru::findOrFail($id);
+        $scope = DepartemenScopeService::currentDepartemenId();
+        $user = DepartemenScopeService::applyGuruDepartemenFilter(Guru::with('departemen'), $scope)->findOrFail($id);
+        $departemen = $scope ? Departemen::find($scope) : null;
         $type = 'guru';
-        return view('id-card', compact('user', 'type'));
+
+        return view('id-card', compact('user', 'type', 'departemen'));
     }
 
     public function bulkDestroy(Request $request)
@@ -201,7 +208,7 @@ class GuruController extends Controller
         $sheet->setTitle('Data Guru');
 
         $columns = [
-            'A' => 'NIP',
+            'A' => 'NRY/NIP',
             'B' => 'Nama Lengkap',
             'C' => 'Jenis Kelamin (L/P)',
             'D' => 'Agama',
@@ -266,9 +273,15 @@ class GuruController extends Controller
 
     public function import(Request $request)
     {
-        $request->validate([
+        $scope = DepartemenScopeService::currentDepartemenId();
+        abort_unless($scope || $request->user('web')->isPusat(), 403);
+        $data = $request->validate([
+            'departemen_id' => $scope ? 'exclude' : 'nullable|uuid|exists:departemen,id',
             'file_import' => 'required|file|mimes:xlsx,xls,csv,txt|max:8192'
         ]);
+
+        $departemenId = $scope ?? ($data['departemen_id'] ?? null);
+        $setelahImpor = $departemenId ? ['departemen_id' => $departemenId] : [];
 
         $file = $request->file('file_import');
         $filePath = $file->getRealPath();
@@ -298,13 +311,13 @@ class GuruController extends Controller
                     $rows[] = array_values($rData);
                 }
             } catch (\Throwable $e) {
-                return redirect()->route('guru.index')->with('error', 'Gagal membaca file Excel: ' . $e->getMessage());
+                return redirect()->route('guru.index', $setelahImpor)->with('error', 'Gagal membaca file Excel: ' . $e->getMessage());
             }
         } else {
             ini_set('auto_detect_line_endings', true);
             $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
             if (empty($lines)) {
-                return redirect()->route('guru.index')->with('error', 'File CSV kosong atau tidak valid.');
+                return redirect()->route('guru.index', $setelahImpor)->with('error', 'File CSV kosong atau tidak valid.');
             }
 
             if (!empty($lines) && str_starts_with($lines[0], "\xEF\xBB\xBF")) {
@@ -331,12 +344,13 @@ class GuruController extends Controller
         }
 
         if (empty($rows)) {
-            return redirect()->route('guru.index')->with('error', 'File tidak memiliki baris data yang valid.');
+            return redirect()->route('guru.index', $setelahImpor)->with('error', 'File tidak memiliki baris data yang valid.');
         }
 
         $suksesBaru = 0;
         $suksesUpdate = 0;
         $gagal = 0;
+        $konflik = 0;
 
         // Tambah batas eksekusi & memori agar tidak timeout saat data banyak
         @set_time_limit(300);
@@ -401,24 +415,41 @@ class GuruController extends Controller
                         $guruData['username'] = $nip;
                     }
 
-                    // Cari existing guru: utamakan NIP jika ada, jika tidak ada cari berdasarkan nama_lengkap
-                    $existing = null;
-                    if (!empty($nip)) {
-                        $existing = Guru::where('nip', $nip)->first();
-                    }
-                    if (!$existing) {
-                        $existing = Guru::where('nama_lengkap', $nama)->first();
+                    $existing = $nip !== null
+                        ? Guru::where('nip', $nip)->lockForUpdate()->first()
+                        : DepartemenScopeService::applyGuruDepartemenFilter(Guru::query(), $departemenId)
+                            ->whereNull('nip')->where('nama_lengkap', $nama)->lockForUpdate()->first();
+                    if ($scope && $existing && !DepartemenScopeService::applyGuruDepartemenFilter(Guru::query(), $scope)->whereKey($existing->id)->exists()) {
+                        $konflik++;
+                        $gagal++;
+                        continue;
                     }
 
-                    if (!$existing) {
-                        $guruData['password'] = $defaultPasswordHash;
-                        Guru::create($guruData);
-                        $suksesBaru++;
-                    } else {
-                        // Update biodata tanpa menghapus foto profil, foto wajah, face descriptor, atau password
-                        $existing->update($guruData);
-                        $suksesUpdate++;
+                    if ($existing?->username) {
+                        unset($guruData['username']);
                     }
+                    if (isset($guruData['username']) && Guru::where('username', $nip)
+                        ->when($existing, fn ($query, $guru) => $query->whereKeyNot($guru->id))->exists()) {
+                        $konflik++;
+                        $gagal++;
+                        continue;
+                    }
+
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($existing, $guruData, $departemenId, $defaultPasswordHash) {
+                        if ($departemenId && !$existing?->departemen_id) {
+                            $guruData['departemen_id'] = $departemenId;
+                        }
+                        if ($existing) {
+                            $existing->update($guruData);
+                            $guru = $existing;
+                        } else {
+                            $guru = Guru::create($guruData + ['password' => $defaultPasswordHash]);
+                        }
+                        if ($departemenId) {
+                            $guru->departemens()->syncWithoutDetaching([$departemenId]);
+                        }
+                    });
+                    $existing ? $suksesUpdate++ : $suksesBaru++;
                 } catch (\Exception $e) {
                     \Log::error("Exception saat import guru row: " . $e->getMessage(), (array)$row);
                     $gagal++;
@@ -428,11 +459,15 @@ class GuruController extends Controller
             \Illuminate\Support\Facades\DB::commit();
         } catch (\Throwable $th) {
             \Illuminate\Support\Facades\DB::rollBack();
-            return redirect()->route('guru.index')->with('error', 'Terjadi kesalahan saat memproses data guru: ' . $th->getMessage());
+            return redirect()->route('guru.index', $setelahImpor)->with('error', 'Terjadi kesalahan saat memproses data guru: ' . $th->getMessage());
         }
 
         $totalProses = $suksesBaru + $suksesUpdate;
         $msg = "Import guru selesai! Total diproses: {$totalProses} ({$suksesUpdate} data diperbarui, {$suksesBaru} data baru ditambahkan). Dilewati/Gagal: {$gagal} baris.";
-        return redirect()->route('guru.index')->with('success', $msg);
+        if ($konflik) {
+            $msg .= " {$konflik} baris dilewati karena nomor sudah digunakan atau guru terdaftar di departemen lain.";
+        }
+
+        return redirect()->route('guru.index', $setelahImpor)->with('success', $msg);
     }
 }

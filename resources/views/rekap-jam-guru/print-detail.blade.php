@@ -113,7 +113,7 @@
             <td>{{ \Carbon\Carbon::parse($dari)->translatedFormat('d F Y') }} – {{ \Carbon\Carbon::parse($sampai)->translatedFormat('d F Y') }}</td>
         </tr>
         <tr>
-            <td style="font-weight: bold;">NIP</td>
+            <td style="font-weight: bold;">NRY/NIP</td>
             <td>:</td>
             <td>{{ $guru->nip ?? '-' }}</td>
             <td style="font-weight: bold;">Total Jam Mengajar</td>
@@ -182,7 +182,7 @@
             <p style="margin: 4px 0 0 0; font-weight: bold;">{{ $jabatan }},</p>
             <div class="signature-space"></div>
             <p style="margin: 0; font-weight: bold; text-decoration: underline;">{{ $kepalaNama }}</p>
-            <p style="margin: 2px 0 0 0; font-size: 11px;">NIP: {{ $kepalaNip }}</p>
+            <p style="margin: 2px 0 0 0; font-size: 11px;">NRY/NIP: {{ $kepalaNip }}</p>
         </div>
 
         <div class="signature-box">
@@ -190,7 +190,7 @@
             <p style="margin: 4px 0 0 0; font-weight: bold;">Guru Yang Bersangkutan,</p>
             <div class="signature-space"></div>
             <p style="margin: 0; font-weight: bold; text-decoration: underline;">{{ $guru->nama_lengkap }}</p>
-            <p style="margin: 2px 0 0 0; font-size: 11px;">NIP: {{ $guru->nip ?? '' }}</p>
+            <p style="margin: 2px 0 0 0; font-size: 11px;">NRY/NIP: {{ $guru->nip ?? '' }}</p>
         </div>
     </div>
 

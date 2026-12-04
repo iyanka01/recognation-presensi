@@ -1,0 +1,21 @@
+.siswa-portal { font-family: Inter, system-ui, sans-serif; color: #18382c; background: #f0f6f2; min-height: 100vh; }
+.siswa-portal .safe-bottom { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+.siswa-judul-kembali { color: #174735; }
+.siswa-kembali { color: #18563e; background: white; border: 1px solid #cee2d5; }
+.siswa-kembali:hover { background: #e0f0e6; }
+.siswa-nav { position: fixed; inset: auto 0 0; z-index: 50; padding-bottom: env(safe-area-inset-bottom, 0px); background: white; border-top: 1px solid #cfe2d6; }
+.siswa-nav > div { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); max-width: 28rem; margin: auto; padding: .28rem; gap: .2rem; }
+.siswa-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.65rem; text-align: center; color: #35564a; font-size: .68rem; font-weight: 700; border-radius: .6rem; }
+.siswa-nav a:hover, .siswa-nav a[aria-current] { background: #e1f1e7; color: #124e36; }
+.siswa-portal :where(a,button,select,input,textarea):focus-visible { outline: 2px solid #258157; outline-offset: 2px; }
+.siswa-nav img, .siswa-pintasan img { filter: invert(26%) sepia(56%) saturate(780%) hue-rotate(106deg) brightness(90%); }
+.siswa-beranda { display: grid; gap: .9rem; }
+.siswa-beranda-peringatan { background: linear-gradient(115deg,#10523c,#197756); color: white; }
+.siswa-pintasan { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
+.siswa-pintasan a { display: grid; justify-items: center; align-content: center; gap: .4rem; min-height: 5rem; padding: .5rem .2rem; text-align: center; color: #174735; background: white; border: 1px solid #d7e7de; border-radius: .8rem; font-size: .75rem; font-weight: 750; }
+.siswa-pintasan a:hover { background: #e6f3eb; border-color: #a7cdb7; }
+.siswa-pengumuman { display: grid; gap: .65rem; background: white; border: 1px solid #d7e7de; padding: .9rem; border-radius: .9rem; scroll-margin-top: 1rem; }
+.siswa-pengumuman h2 { color: #164735; font-size: .93rem; font-weight: 800; }
+.siswa-pengumuman article { padding: .65rem; border-radius: .6rem; background: #edf6ef; overflow-wrap: anywhere; }
+.siswa-pengumuman h3 { font-weight: 750; font-size: .81rem; }
+.siswa-pengumuman time, .siswa-pengumuman p { color: #466257; font-size: .75rem; }

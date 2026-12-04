@@ -23,6 +23,7 @@ Route::middleware('auth:web')->group(function () {
     require __DIR__.'/admin/master.php';
     require __DIR__.'/admin/presensi.php';
     require __DIR__.'/admin/laporan.php';
+    require __DIR__.'/admin/pelanggaran.php';
     require __DIR__.'/admin/komunikasi.php';
     require __DIR__.'/admin/kegiatan.php';
 });

@@ -3,63 +3,15 @@
 @section('title', 'Mata Pelajaran')
 
 @section('content')
-<div class="space-y-6">
+<div class="mx-auto max-w-7xl space-y-5">
 
-    <!-- Header Actions -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <h1 class="text-2xl font-extrabold text-slate-800">Data Mata Pelajaran</h1>
-            <p class="text-sm text-slate-500 mt-1">Kelola daftar mata pelajaran yang diajarkan di lembaga.</p>
-        </div>
-        <button onclick="document.getElementById('modal-tambah').classList.remove('hidden')" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-xl flex items-center gap-2 transition-all shadow-sm shadow-sky-200 w-full sm:w-auto justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-            Tambah Mapel
+    <x-admin.page-header judul="Mata Pelajaran" deskripsi="Kelola kode mata pelajaran dan lihat penggunaannya di jadwal." ikon="ti-book">
+        <button type="button" onclick="document.getElementById('modal-tambah').classList.remove('hidden')" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-blue-950 hover:bg-blue-50">
+            <i class="ti ti-plus" aria-hidden="true"></i> Tambah Mata Pelajaran
         </button>
-    </div>
+    </x-admin.page-header>
 
-    <!-- Data Table -->
-    <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-sky-100 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-sky-50/50 border-b border-sky-100 text-slate-500 text-xs uppercase tracking-wider">
-                        <th class="p-4 font-semibold">Kode</th>
-                        <th class="p-4 font-semibold">Nama Mata Pelajaran</th>
-                        <th class="p-4 font-semibold text-center">Jumlah Jadwal</th>
-                        <th class="p-4 font-semibold text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-sky-50 text-sm">
-                    @forelse($mapels as $m)
-                    <tr class="hover:bg-sky-50/30 transition-colors">
-                        <td class="p-4">
-                            <span class="inline-flex px-2.5 py-1 rounded-md bg-sky-100 text-sky-700 font-bold">{{ $m->kode_mapel }}</span>
-                        </td>
-                        <td class="p-4 font-medium text-slate-800">{{ $m->nama_mapel }}</td>
-                        <td class="p-4 text-center text-slate-500">{{ $m->jadwal_count }} jadwal</td>
-                        <td class="p-4 flex items-center justify-end gap-2">
-                            <button type="button" onclick="openEdit('{{ $m->id }}', '{{ $m->kode_mapel }}', `{{ $m->nama_mapel }}`)" class="p-2 text-sky-500 hover:bg-sky-50 rounded-lg transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                            </button>
-                            <form action="{{ route('mapel.destroy', $m->id) }}" method="POST" onsubmit="return confirm('Hapus mata pelajaran ini?');">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="4" class="p-8 text-center text-slate-500">
-                            Belum ada data mata pelajaran.
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
+    @include('mapel.tabel')
 
     @push('modals')
     <!-- Modal Tambah -->
@@ -88,7 +40,7 @@
 
                     <div class="bg-sky-50/30 px-6 py-4 flex items-center justify-end gap-3 rounded-b-2xl">
                         <button type="button" onclick="document.getElementById('modal-tambah').classList.add('hidden')" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors">Batal</button>
-                        <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white bg-amber-500 hover:bg-amber-600 rounded-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-lg shadow-sm shadow-amber-300/40">Simpan Mapel</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white bg-blue-800 hover:bg-blue-900 rounded-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-lg shadow-sm shadow-blue-300/40">Simpan Mapel</button>
                     </div>
                 </form>
             </div>

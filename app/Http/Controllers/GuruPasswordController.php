@@ -14,7 +14,7 @@ class GuruPasswordController extends Controller
      */
     public function index()
     {
-        return redirect()->route('guru.akun');
+        return redirect()->route('guru.akun', ['bagian' => 'kata-sandi']);
     }
 
     /**
