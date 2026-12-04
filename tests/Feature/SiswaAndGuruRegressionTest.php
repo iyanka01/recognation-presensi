@@ -407,6 +407,18 @@ class SiswaAndGuruRegressionTest extends TestCase
         $this->get(route('guru.rekap-kehadiran.index', [
             'periode' => 'mingguan', 'tanggal' => $today->toDateString(), 'id' => $this->siswa->id,
         ]))->assertOk()->assertSeeText('Rekap Kehadiran')->assertViewHas('rekap', fn ($rekap) => $rekap['hadir'] === 1);
+
+        foreach ([['Dispensasi', 'approved'], ['Dinas Luar', 'approved'], ['Dinas Luar', 'pending']] as $offset => [$status, $approval]) {
+            \App\Models\Presensi::create([
+                'user_type' => 'guru', 'user_id' => $this->guru->id,
+                'tanggal' => $today->copy()->subDays($offset + 1)->toDateString(),
+                'status' => $status, 'status_approval' => $approval,
+            ]);
+        }
+
+        $this->get(route('guru.rekap-kehadiran.index', ['periode' => 'bulanan']))
+            ->assertOk()->assertSeeText('Dispensasi')->assertSeeText('Dinas Luar')
+            ->assertViewHas('rekap', fn ($rekap) => $rekap['dispensasi'] === 1 && $rekap['dinas_luar'] === 1);
     }
 
     public function test_guru_manual_checkin_validates_schedule_and_geofence(): void

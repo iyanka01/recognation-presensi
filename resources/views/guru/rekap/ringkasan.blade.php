@@ -1,7 +1,15 @@
 <section class="guru-rekap-ringkasan" aria-labelledby="guru-rekap-status">
     <h2 id="guru-rekap-status">Ringkasan status</h2>
     <dl>
-        @foreach(['hadir' => 'Hadir', 'terlambat' => 'Terlambat', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'] as $status => $label)
+        @foreach([
+            'hadir' => 'Hadir',
+            'terlambat' => 'Terlambat',
+            'izin' => 'Izin',
+            'sakit' => 'Sakit',
+            'dispensasi' => 'Dispensasi',
+            'dinas_luar' => 'Dinas Luar',
+            'alpa' => 'Alpa',
+        ] as $status => $label)
             <div><dt>{{ $label }}</dt><dd>{{ $rekap[$status] }} hari</dd></div>
         @endforeach
     </dl>

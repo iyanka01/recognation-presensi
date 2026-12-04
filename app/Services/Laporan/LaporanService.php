@@ -406,6 +406,9 @@ class LaporanService
 
         $presensi = $this->withMissingAttendance($presensi, $effectiveDates)->sortBy('tanggal')->values();
         $alpa = $presensi->where('status', 'Alpa')->count();
+        $jumlahStatusDisetujui = $presensi
+            ->filter(fn (Presensi $row) => in_array($row->status_approval, [null, 'approved'], true))
+            ->countBy('status');
 
         $persen = round(($hadir / $denominator) * 100, 1);
 
@@ -415,6 +418,8 @@ class LaporanService
             'izin' => $izin,
             'sakit' => $sakit,
             'alpa' => $alpa,
+            'dispensasi' => $jumlahStatusDisetujui->get('Dispensasi', 0),
+            'dinas_luar' => $jumlahStatusDisetujui->get('Dinas Luar', 0),
             'persen' => $persen
         ];
 
