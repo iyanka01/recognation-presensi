@@ -39,7 +39,8 @@
                        'nama_kop' => ['Nama sekolah pada kop', $departemen->nama_departemen, 255],
                        'alamat' => ['Alamat sekolah', $pengaturan?->alamat, 2000],
                        'no_telp' => ['Telepon sekolah', $pengaturan?->no_telp, 50],
-                       'website_kop' => ['Website', $pengaturan?->website, 200]] as $field => [$label, $fallback, $limit])
+                       'website_kop' => ['Website', $pengaturan?->website, 200],
+                       'tempat_tanda_tangan' => ['Tempat tanda tangan laporan siswa', 'Contoh: Bandung Barat', 100]] as $field => [$label, $fallback, $limit])
                 <div><label class="block text-sm font-semibold">{{ $label }}
                     <input name="{{ $field }}" value="{{ old($field, $departemen->$field) }}" maxlength="{{ $limit }}"
                            placeholder="{{ $fallback }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">

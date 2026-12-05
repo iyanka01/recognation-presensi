@@ -76,7 +76,7 @@
             @else
                 {{ $cfg->alamat ?? 'Jl. Pendidikan No. 01' }}
             @endif
-            @if($cfg && $cfg->tempat)
+            @if(($tampilkanTempatPusatPadaKop ?? true) && $cfg?->tempat)
                 — {{ $cfg->tempat }}
             @endif
             @if(isset($activeDepartemen) && $activeDepartemen && $activeDepartemen->no_telp)

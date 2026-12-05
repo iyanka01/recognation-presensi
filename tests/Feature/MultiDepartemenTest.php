@@ -148,10 +148,12 @@ class MultiDepartemenTest extends TestCase
         $this->actingAs($this->pusat)->get(route('pengaturan-departemen.edit'))->assertForbidden();
         $this->actingAs($this->adminDepA)->put(route('pengaturan-departemen.update'), [
             'nama_kop' => 'Sekolah Cabang A',
+            'tempat_tanda_tangan' => 'Bandung Barat',
             'nama_departemen' => 'Nama tidak diubah',
         ])->assertSessionHasNoErrors();
         $this->get(route('pengaturan-departemen.edit'))->assertOk()->assertSeeText('Sekolah Cabang A');
         $this->assertSame('SMP Sabiilunnaja', $this->depA->fresh()->nama_departemen);
+        $this->assertSame('Bandung Barat', $this->depA->fresh()->tempat_tanda_tangan);
     }
 
     public function test_rekap_dan_cetak_detail_menggunakan_departemen_yang_sama(): void

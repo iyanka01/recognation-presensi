@@ -105,12 +105,12 @@ body {
 .nama-lembaga {
     margin: 0;
     min-width: 0;
-    font-size: 8pt;
+    font-size: 7pt;
     font-weight: 750;
     line-height: 1.15;
     overflow-wrap: anywhere;
 }
-.nama-lembaga-panjang { font-size: 6.75pt; }
+.nama-lembaga-panjang { font-size: 6.5pt; }
 
 .bingkai-foto {
     position: relative;
@@ -153,11 +153,11 @@ body {
 
 .nama-pemilik {
     margin: 0;
-    font-size: 9.75pt;
+    font-size: 8.5pt;
     font-weight: 800;
     line-height: 1.13;
 }
-.nama-pemilik-panjang { font-size: 8pt; }
+.nama-pemilik-panjang { font-size: 7.5pt; }
 
 .peran-pemilik {
     margin: 0;

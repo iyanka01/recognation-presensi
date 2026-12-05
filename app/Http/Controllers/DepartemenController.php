@@ -55,6 +55,7 @@ class DepartemenController extends Controller
             'alamat' => 'nullable|string|max:2000',
             'no_telp' => 'nullable|string|max:50',
             'website_kop' => 'nullable|string|max:200',
+            'tempat_tanda_tangan' => 'nullable|string|max:100',
             'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
         unset($data['logo']);

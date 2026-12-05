@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AdminUser;
+use App\Models\Departemen;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\PengaturanJam;
@@ -153,7 +154,21 @@ class SiswaAndGuruRegressionTest extends TestCase
         $this->actingAs($this->siswa, 'siswa');
 
         $this->get('/siswa/presensi')->assertOk();
-        $this->get('/siswa/presensi/cetak')->assertOk();
+        $this->get('/siswa/presensi/cetak')->assertOk()->assertDontSeeText('Widodo, S.kom');
+
+        PengaturanLembaga::firstOrFail()->update(['tempat' => 'Kota Pusat']);
+        $departemen = Departemen::create([
+            'kode_departemen' => 'SMA', 'nama_departemen' => 'SMA Cabang', 'tingkatan' => 'SMA',
+            'nama_kop' => 'Sekolah pada Kop Cabang', 'alamat' => 'Jalan Cabang 12',
+            'tempat_tanda_tangan' => 'Bandung Barat', 'kepala_sekolah_id' => $this->guru->id,
+        ]);
+        $this->kelas->update(['departemen_id' => $departemen->id]);
+
+        $this->get('/siswa/presensi/cetak')->assertOk()
+            ->assertSeeText('Sekolah pada Kop Cabang')->assertSeeText('Jalan Cabang 12')
+            ->assertSeeText('Bandung Barat,')->assertSeeText('Mengetahui, Kepala Sekolah')
+            ->assertSeeText($this->guru->nama_lengkap)->assertSeeText($this->guru->nip)
+            ->assertDontSeeText('Kota Pusat')->assertDontSeeText('Bandar Lampung');
         $this->get('/siswa/kartu-nama')->assertOk()->assertSee('Siti Nurhaliza');
     }
 

@@ -173,10 +173,6 @@
             margin-top: 30px;
             page-break-inside: avoid;
         }
-        .sig-col {
-            width: 40%;
-            font-size: 11.5px;
-        }
         .sig-space {
             height: 70px;
         }
@@ -240,7 +236,14 @@
     </div>
 
     {{-- KOP SURAT STANDAR --}}
-    @include('components.kop-surat', ['pengaturan' => $lembaga, 'activeDepartemen' => $siswa->kelas?->departemen])
+    @php
+        $departemenSiswa = $siswa->kelas?->departemen;
+    @endphp
+    @include('components.kop-surat', [
+        'pengaturan' => $lembaga,
+        'activeDepartemen' => $departemenSiswa,
+        'tampilkanTempatPusatPadaKop' => ($detailRekap ?? false) || !$departemenSiswa,
+    ])
 
     {{-- JUDUL DOKUMEN --}}
     <div class="doc-title">
@@ -362,39 +365,11 @@
     </div>
     @endif
 
-    {{-- TANDA TANGAN --}}
-    @if($detailRekap ?? false)
-        @include('rekap-mapel.tanda-tangan-siswa')
-    @else
-    <div class="signature-section">
-        <table style="width: 100%; border: none;">
-            <tr style="border: none;">
-                {{-- Kolom Siswa (Kiri) --}}
-                <td class="sig-col" style="border: none; vertical-align: top; text-align: left; padding-left: 20px;">
-                    <p style="margin: 0; font-weight: 500;">Siswa</p>
-                    <div class="sig-space"></div>
-                    <p style="margin: 0; font-weight: bold; text-decoration: underline;">{{ $siswa->nama_lengkap }}</p>
-                </td>
-
-                <td style="border: none;"></td>
-
-                {{-- Kolom Wali Kelas (Kanan) --}}
-                <td class="sig-col" style="border: none; vertical-align: top; text-align: left; padding-left: 30px;">
-                    @php
-                        $wali = $siswa->kelas->waliKelas ?? ($siswa->kelas->wali_kelas ?? null);
-                        $waliNama = $wali->nama_lengkap ?? ($wali->nama ?? 'Widodo, S.kom');
-                        $waliNip = $wali->nip ?? '47821646';
-                    @endphp
-                    <p style="margin: 0;">Bandar Lampung, {{ \Carbon\Carbon::now()->locale('id')->isoFormat('D MMMM Y') }}</p>
-                    <p style="margin: 4px 0 0 0; font-weight: 500;">Wali Kelas</p>
-                    <div class="sig-space"></div>
-                    <p style="margin: 0; font-weight: bold;">{{ $waliNama }}</p>
-                    <p style="margin: 2px 0 0 0; font-size: 11px;">NRY/NIP. {{ $waliNip }}</p>
-                </td>
-            </tr>
-        </table>
-    </div>
-    @endif
+    @include('rekap-mapel.tanda-tangan-siswa', [
+        'penandatangan' => ($detailRekap ?? false) ? $siswa->kelas?->waliKelas : $departemenSiswa?->kepalaSekolah,
+        'jabatanPenandatangan' => ($detailRekap ?? false) ? 'Mengetahui, Wali Kelas' : 'Mengetahui, Kepala Sekolah',
+        'tempatTandaTangan' => ($detailRekap ?? false) ? null : $departemenSiswa?->tempat_tanda_tangan,
+    ])
 
 </body>
 </html>

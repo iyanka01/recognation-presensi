@@ -31,7 +31,7 @@
         </div>
 
         <div class="identitas-kartu">
-            <h2 class="nama-pemilik {{ mb_strlen($user->nama_lengkap) > 35 ? 'nama-pemilik-panjang' : '' }}">{{ $user->nama_lengkap }}</h2>
+            <h2 class="nama-pemilik {{ mb_strlen($user->nama_lengkap) > 30 ? 'nama-pemilik-panjang' : '' }}">{{ $user->nama_lengkap }}</h2>
             <p class="peran-pemilik">{{ $peran }}</p>
             <p class="nomor-pemilik"><span>{{ $type === 'siswa' ? 'NIS' : 'NRY/NIP' }}</span> {{ $nomor ?? '—' }}</p>
         </div>

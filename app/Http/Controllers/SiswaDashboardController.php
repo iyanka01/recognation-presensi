@@ -143,10 +143,7 @@ class SiswaDashboardController extends Controller
      */
     public function cetak(FilterPresensiSiswaRequest $request)
     {
-        $siswa = Auth::guard('siswa')->user();
-        if ($siswa->kelas_id) {
-            $siswa->load('kelas.waliKelas');
-        }
+        $siswa = Auth::guard('siswa')->user()->load('kelas.departemen.kepalaSekolah');
 
         [$dari, $sampai] = $request->rentangTanggal();
 
