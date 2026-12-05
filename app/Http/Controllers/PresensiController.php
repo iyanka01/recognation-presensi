@@ -80,14 +80,18 @@ class PresensiController extends Controller
 
         $today = Carbon::today()->toDateString();
 
-        if ($hariLibur = $this->scheduleService->cekHariLibur($today)) {
+        $userType = $user instanceof Guru ? 'guru' : 'siswa';
+        $presensi = Presensi::where('user_type', $userType)
+            ->where('user_id', $user->id)
+            ->whereDate('tanggal', $today)
+            ->first();
+        $departemenId = PresensiScheduleService::departemenPresensi($user, $presensi);
+        if (!$presensi?->jam_masuk && ($hariLibur = $this->scheduleService->cekHariLibur($today, $departemenId))) {
             return response()->json([
                 'success' => false,
                 'message' => 'Presensi ditolak. Hari ini adalah hari libur: ' . $hariLibur->keterangan,
             ]);
         }
-
-        $userType = $user instanceof Guru ? 'guru' : 'siswa';
 
         $cekIzin = Presensi::where('user_type', $userType)
             ->where('user_id', $user->id)
@@ -103,7 +107,7 @@ class PresensiController extends Controller
         }
 
         $hariIni = Carbon::now()->locale('id')->dayName;
-        $pengaturan = $this->scheduleService->getPengaturanJam($user, $userType, $hariIni);
+        $pengaturan = $this->scheduleService->getPengaturanJam($user, $userType, $hariIni, $presensi);
 
         if (!$pengaturan) {
             return response()->json([
@@ -121,11 +125,6 @@ class PresensiController extends Controller
                 'message' => 'Belum waktunya absen. Absen dibuka jam ' . substr($pengaturan->jam_mulai, 0, 5),
             ]);
         }
-
-        $presensi = Presensi::where('user_type', $userType)
-            ->where('user_id', $user->id)
-            ->whereDate('tanggal', $today)
-            ->first();
 
         if ($presensi) {
             return $this->handleCheckOut($presensi, $user, $userType, $pengaturan, $today, $now, $jamSekarang);
@@ -246,6 +245,7 @@ class PresensiController extends Controller
             'user_id' => $user->id,
             'tanggal' => $today,
             'jam_masuk' => $jamSekarang,
+            'departemen_absen_id' => PresensiScheduleService::departemenPresensi($user),
             'status' => $status,
         ]);
 

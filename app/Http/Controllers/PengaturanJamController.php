@@ -35,7 +35,8 @@ class PengaturanJamController extends Controller
 
         $awalPekan = Carbon::parse($filter['pekan'] ?? today())->startOfWeek(Carbon::MONDAY);
         $akhirPekan = $awalPekan->copy()->addDays(6);
-        $libur = HariLibur::getHolidayMapInRange($awalPekan, $akhirPekan);
+        $targetDepartemen = str_starts_with($data['selectedTarget'], 'dep_') ? substr($data['selectedTarget'], 4) : null;
+        $libur = HariLibur::getHolidayMapInRange($awalPekan, $akhirPekan, $targetDepartemen);
         $data['awalPekan'] = $awalPekan;
         $data['akhirPekan'] = $akhirPekan;
         $data['kalenderJadwal'] = [];

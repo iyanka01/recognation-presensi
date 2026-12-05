@@ -436,6 +436,30 @@ class SiswaAndGuruRegressionTest extends TestCase
             ->assertViewHas('rekap', fn ($rekap) => $rekap['dispensasi'] === 1 && $rekap['dinas_luar'] === 1);
     }
 
+    public function test_libur_departemen_memblokir_masuk_dan_tetap_mengizinkan_pulang(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-06 07:00'));
+        $depA = Departemen::create(['kode_departemen' => 'SMA', 'nama_departemen' => 'SMA', 'tingkatan' => 'SMA']);
+        $depB = Departemen::create(['kode_departemen' => 'SMP', 'nama_departemen' => 'SMP', 'tingkatan' => 'SMP']);
+        $this->guru->update(['departemen_id' => $depA->id]);
+        $this->guru->departemens()->attach($depB->id);
+        PengaturanJam::create(['tipe' => 'guru', 'hari' => 'Minggu', 'jam_mulai' => '06:00', 'jam_terlambat' => '08:00', 'jam_pulang' => '14:00']);
+
+        $this->actingAs($this->guru, 'guru');
+        $gps = ['latitude' => -6.2, 'longitude' => 106.816666];
+        $libur = \App\Models\HariLibur::create(['tipe' => 'hari', 'hari' => 'Minggu', 'keterangan' => 'Libur Rutin', 'departemen_id' => $depA->id]);
+        $this->postJson('/absen-manual', $gps + ['tipe' => 'masuk'])->assertOk()->assertJson(['success' => false])->assertSee('Libur Rutin');
+
+        $libur->update(['departemen_id' => $depB->id]);
+        $this->postJson('/absen-manual', $gps + ['tipe' => 'masuk'])->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('presensi', ['user_id' => $this->guru->id, 'departemen_absen_id' => $depA->id]);
+
+        $libur->update(['departemen_id' => $depA->id]);
+        $this->travelTo(Carbon::parse('2026-12-06 14:05'));
+        $this->postJson('/absen-manual', $gps + ['tipe' => 'pulang'])->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('presensi', ['user_id' => $this->guru->id, 'jam_pulang' => '14:05:00']);
+    }
+
     public function test_guru_manual_checkin_validates_schedule_and_geofence(): void
     {
         $this->travelTo(Carbon::parse('2026-12-07 07:00:00'));

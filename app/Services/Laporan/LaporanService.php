@@ -9,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\Departemen;
 use App\Models\Jabatan;
 use App\Models\HariLibur;
+use App\Services\Presensi\PresensiScheduleService;
 use App\Models\PengaturanLembaga;
 use App\Services\Security\DepartemenScopeService;
 use Carbon\Carbon;
@@ -51,13 +52,13 @@ class LaporanService
     /**
      * Helper menghasilkan seluruh tanggal dalam rentang periode (termasuk hari libur).
      */
-    public function getAllDatesInRange(Carbon $startDate, Carbon $endDate): array
+    public function getAllDatesInRange(Carbon $startDate, Carbon $endDate, ?string $departemenId = null): array
     {
         $start = $startDate->copy()->startOfDay();
         $end = $endDate->copy()->endOfDay();
         $today = Carbon::today()->endOfDay();
 
-        $holidays = HariLibur::getHolidayMapInRange($start, $end);
+        $holidays = HariLibur::getHolidayMapInRange($start, $end, $departemenId);
 
         $dates = [];
         $current = $start->copy();
@@ -82,7 +83,7 @@ class LaporanService
     /**
      * Helper menghitung daftar tanggal hari kerja efektif yang sudah berlalu dalam rentang tanggal.
      */
-    public function getHariEfektifDatesByRange(Carbon $startDate, Carbon $endDate): array
+    public function getHariEfektifDatesByRange(Carbon $startDate, Carbon $endDate, ?string $departemenId = null): array
     {
         $start = $startDate->copy()->startOfDay();
         $end = $endDate->copy()->endOfDay();
@@ -96,7 +97,7 @@ class LaporanService
             return [];
         }
 
-        $hariLiburs = HariLibur::getHolidayDatesInRange($start, $end);
+        $hariLiburs = HariLibur::getHolidayDatesInRange($start, $end, $departemenId);
 
         $effectiveDates = [];
         $current = $start->copy();
@@ -229,21 +230,28 @@ class LaporanService
 
         $users = $this->getUsers($tipe, $departemen_id, $kelas_id, $jabatan_filter, $allJabatans);
 
-        $periodDates = $this->getAllDatesInRange($startDate, $endDate);
-        $effectiveDates = $this->getHariEfektifDatesByRange($startDate, $endDate);
-        $totalHariEfektif = count($effectiveDates);
-        $denominator = max($totalHariEfektif, 1);
-
-        $hariLiburList = HariLibur::getHolidayMapInRange($startDate, $endDate);
+        $kalenderDepartemen = [];
+        $periodDates = $this->getAllDatesInRange($startDate, $endDate, $departemen_id ?: null);
+        $totalHariEfektif = count($this->getHariEfektifDatesByRange($startDate, $endDate, $departemen_id ?: null));
 
         $allPresensi = $query->whereIn('user_id', $users->modelKeys())->get()->groupBy('user_id');
         $laporan = [];
 
         foreach ($users as $user) {
+            $unit = PresensiScheduleService::departemenPresensi($user);
+            $hariLiburList = $kalenderDepartemen[$unit ?? ''] ??= HariLibur::getHolidayMapInRange($startDate, $endDate, $unit);
             $userPresensi = $allPresensi->get($user->id, collect());
             $presensiByDate = $userPresensi->keyBy(function ($item) {
                 return is_string($item->tanggal) ? substr($item->tanggal, 0, 10) : Carbon::parse($item->tanggal)->toDateString();
             });
+            $effectiveDates = [];
+            foreach ($periodDates as $day) {
+                $date = $day['date'];
+                if ($day['is_past'] && (!isset($hariLiburList[$date]) || $presensiByDate->get($date)?->jam_masuk)) {
+                    $effectiveDates[] = $date;
+                }
+            }
+            $denominator = max(count($effectiveDates), 1);
 
             $hadir = $userPresensi->where('status', 'Hadir')->count();
             $terlambat = $userPresensi->where('status', 'Terlambat')->count();
@@ -256,8 +264,9 @@ class LaporanService
 
             $dailyAttendance = [];
             foreach ($periodDates as $d) {
-                $isLibur = $d['is_libur'];
-                $p = $isLibur ? null : $presensiByDate->get($d['date']);
+                $p = $presensiByDate->get($d['date']);
+                $isLibur = !$p?->jam_masuk && isset($hariLiburList[$d['date']]);
+                $p = $isLibur ? null : $p;
 
                 $dailyAttendance[$d['date']] = [
                     'presensi' => $p,
@@ -265,7 +274,7 @@ class LaporanService
                     'jam_masuk' => $p && $p->jam_masuk ? substr($p->jam_masuk, 0, 5) : null,
                     'jam_pulang' => $p && $p->jam_pulang ? substr($p->jam_pulang, 0, 5) : null,
                     'is_libur' => $isLibur,
-                    'libur_keterangan' => $hariLiburList[$d['date']] ?? null,
+                    'libur_keterangan' => $isLibur ? $hariLiburList[$d['date']] : null,
                 ];
             }
 
@@ -395,7 +404,10 @@ class LaporanService
         $judul = "Laporan Presensi Detail";
         $bulanStr = $periodeStr;
 
-        $effectiveDates = $this->getHariEfektifDatesByRange($startDate, $endDate);
+        $effectiveDates = $this->getHariEfektifDatesByRange($startDate, $endDate, PresensiScheduleService::departemenPresensi($user));
+        $tanggalMasuk = $presensi->filter(fn (Presensi $row) => $row->jam_masuk)
+            ->map(fn (Presensi $row) => Carbon::parse($row->tanggal)->toDateString())->all();
+        $effectiveDates = array_values(array_unique(array_merge($effectiveDates, $tanggalMasuk)));
         $totalHariEfektif = count($effectiveDates);
         $denominator = max($totalHariEfektif, 1);
 

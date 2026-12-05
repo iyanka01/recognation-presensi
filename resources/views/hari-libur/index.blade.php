@@ -10,7 +10,11 @@
     </x-admin.page-header>
 
     <p class="rounded-xl border border-blue-100 bg-blue-50 p-3.5 text-sm text-blue-950">
-        Kalender ini digunakan bersama oleh Admin Pusat dan seluruh departemen.
+        @if($departemenId)
+            Kalender memuat libur departemen Anda dan libur untuk semua departemen.
+        @else
+            Tetapkan libur untuk satu departemen atau semua departemen. Tinjau cakupan entri lama yang masih berlaku bersama.
+        @endif
     </p>
 
     @if(request()->boolean('tambah') || $errors->any())

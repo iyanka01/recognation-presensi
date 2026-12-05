@@ -3,6 +3,7 @@
 namespace App\Services\AbsensiMapel;
 
 use App\Models\Guru;
+use App\Models\HariLibur;
 use App\Models\JadwalPelajaran;
 use App\Models\JurnalMengajar;
 use App\Models\PengaturanLembaga;
@@ -46,7 +47,13 @@ class AbsensiMapelService
         $tanggalObj = Carbon::parse($tanggal);
         $isToday = ($tanggal === $today);
 
+        $liburDepartemen = [];
         foreach ($jadwals as $j) {
+            $unit = $j->kelas?->departemen_id;
+            if (!array_key_exists($unit ?? '', $liburDepartemen)) {
+                $liburDepartemen[$unit ?? ''] = HariLibur::isHoliday($tanggal, $unit);
+            }
+            $j->libur = $liburDepartemen[$unit ?? '']?->keterangan;
             $j->total_terisi = PresensiMapel::where('jadwal_id', $j->id)->whereDate('tanggal', $tanggal)->count();
             $j->total_siswa = $j->kelas ? $j->kelas->siswa()->count() : 0;
 
@@ -54,7 +61,7 @@ class AbsensiMapelService
             $end   = $tanggalObj->copy()->setTimeFromTimeString($j->jam_selesai);
 
             if ($isToday) {
-                $j->can_absen = $sudahAbsenMasuk && $now->between($start, $end);
+                $j->can_absen = !$j->libur && $sudahAbsenMasuk && $now->between($start, $end);
                 $j->belum_absen_masuk = !$sudahAbsenMasuk;
                 $j->is_past   = $now->gt($end);
                 $j->is_future = $now->lt($start);
@@ -94,6 +101,11 @@ class AbsensiMapelService
                 'status_code' => 403,
                 'error' => 'Anda tidak memiliki akses ke jadwal pelajaran ini.',
             ];
+        }
+
+        $libur = HariLibur::isHoliday($tanggal, $jadwal->kelas?->departemen_id);
+        if ($libur) {
+            return ['allowed' => false, 'redirect_index' => true, 'error' => 'Kelas libur: '.$libur->keterangan];
         }
 
         $isToday = ($tanggal === Carbon::today()->toDateString());

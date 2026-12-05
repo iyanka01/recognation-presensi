@@ -191,7 +191,7 @@
                                 $p = $cell['jam_pulang'] ?? null;
                             @endphp
 
-                            <td class="py-1.5 px-1.5 text-center border-r border-slate-100 whitespace-nowrap {{ $d['is_libur'] ? 'bg-slate-50/70' : '' }}">
+                            <td class="py-1.5 px-1.5 text-center border-r border-slate-100 whitespace-nowrap {{ ($cell['is_libur'] ?? false) ? 'bg-slate-50/70' : '' }}">
                                 @if($status === 'Hadir' || $status === 'Terlambat')
                                     <div class="flex flex-col items-center justify-center">
                                         <span class="font-mono text-[10px] font-bold leading-tight {{ $status === 'Terlambat' ? 'text-rose-600' : 'text-emerald-700' }}" title="{{ $status }}">

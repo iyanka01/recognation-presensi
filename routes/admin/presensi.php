@@ -15,6 +15,7 @@ Route::delete('jam-absensi/{id}', [PengaturanJamController::class, 'destroy'])->
 // Hari Libur
 Route::get('hari-libur', [HariLiburController::class, 'index'])->name('hari-libur.index');
 Route::post('hari-libur', [HariLiburController::class, 'store'])->name('hari-libur.store');
+Route::patch('hari-libur/{id}/cakupan', [HariLiburController::class, 'review'])->name('hari-libur.review');
 Route::delete('hari-libur/{id}', [HariLiburController::class, 'destroy'])->name('hari-libur.destroy');
 
 // Perizinan Siswa / Guru (Admin Input, Approval & Monitoring)

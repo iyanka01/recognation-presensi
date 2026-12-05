@@ -46,7 +46,7 @@ class SiswaDashboardController extends Controller
             ->get();
         $presensiBulanIni = $laporan->withMissingAttendance(
             $presensiBulanIni,
-            $laporan->getHariEfektifDatesByRange(Carbon::parse($startOfMonth), Carbon::parse($endOfMonth))
+            $laporan->getHariEfektifDatesByRange(Carbon::parse($startOfMonth), Carbon::parse($endOfMonth), $siswa->kelas?->departemen_id)
         );
 
         $hadir     = $presensiBulanIni->where('status', 'Hadir')->count();
@@ -118,7 +118,7 @@ class SiswaDashboardController extends Controller
             ->get();
         $riwayatHarian = $laporan->withMissingAttendance(
             $riwayatHarian,
-            $laporan->getHariEfektifDatesByRange(Carbon::parse($dari), Carbon::parse($sampai))
+            $laporan->getHariEfektifDatesByRange(Carbon::parse($dari), Carbon::parse($sampai), $siswa->kelas?->departemen_id)
         )->sortByDesc('tanggal')->values();
 
         // Riwayat presensi mata pelajaran (E-KBM)

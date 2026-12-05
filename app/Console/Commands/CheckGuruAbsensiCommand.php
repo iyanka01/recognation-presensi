@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Guru;
-use App\Models\HariLibur;
+use App\Services\Laporan\LaporanService;
 use App\Models\PengaturanLembaga;
 use App\Models\PeringatanGuru;
 use App\Models\Presensi;
@@ -59,17 +59,8 @@ class CheckGuruAbsensiCommand extends Command
         $now = Carbon::today();
         $startDate = $now->copy()->subDays(30);
 
-        // Ambil daftar tanggal efektif 30 hari terakhir (Hari libur mengacu pada setelan aplikasi)
-        $hariLiburs30 = HariLibur::getHolidayDatesInRange($startDate, $now);
-
-        $effectiveDates30 = [];
-        $tempDay = $startDate->copy();
-        while ($tempDay->lte($now)) {
-            if (!in_array($tempDay->toDateString(), $hariLiburs30)) {
-                $effectiveDates30[] = $tempDay->toDateString();
-            }
-            $tempDay->addDay();
-        }
+        $kalender = [];
+        $laporan = app(LaporanService::class);
 
         // Ambil seluruh presensi guru aktif dalam 30 hari terakhir
         $guruPresensis = Presensi::where('user_type', 'guru')
@@ -80,6 +71,8 @@ class CheckGuruAbsensiCommand extends Command
         $sentCount = 0;
 
         foreach ($gurus as $guru) {
+            $unit = $guru->departemen_id;
+            $effectiveDates30 = $kalender[$unit ?? ''] ??= $laporan->getHariEfektifDatesByRange($startDate, $now, $unit);
             $userPres = $guruPresensis->get($guru->id, collect());
             $recordedDates = $userPres->pluck('tanggal')->map(fn($t) => is_string($t) ? substr($t, 0, 10) : Carbon::parse($t)->toDateString())->toArray();
 

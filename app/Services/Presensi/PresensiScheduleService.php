@@ -5,6 +5,7 @@ namespace App\Services\Presensi;
 use App\Models\Guru;
 use App\Models\HariLibur;
 use App\Models\PengaturanJam;
+use App\Models\Presensi;
 use App\Models\Siswa;
 
 class PresensiScheduleService
@@ -12,9 +13,15 @@ class PresensiScheduleService
     /**
      * Cek apakah tanggal tertentu adalah hari libur.
      */
-    public function cekHariLibur(string $tanggal): ?HariLibur
+    public static function departemenPresensi(Siswa|Guru $user, ?Presensi $presensi = null): ?string
     {
-        return HariLibur::isHoliday($tanggal);
+        return $presensi?->departemen_absen_id
+            ?? ($user instanceof Guru ? $user->departemen_id : $user->kelas?->departemen_id);
+    }
+
+    public function cekHariLibur(string $tanggal, ?string $departemenId = null): ?HariLibur
+    {
+        return HariLibur::isHoliday($tanggal, $departemenId);
     }
 
     /**
@@ -22,7 +29,7 @@ class PresensiScheduleService
      * Siswa: Kelas -> Departemen
      * Guru: Departemen -> Guru Umum
      */
-    public function getPengaturanJam(Siswa|Guru $user, string $userType, string $hari): ?PengaturanJam
+    public function getPengaturanJam(Siswa|Guru $user, string $userType, string $hari, ?Presensi $presensi = null): ?PengaturanJam
     {
         if ($userType === 'siswa') {
             $kelas = $user->kelas;
@@ -43,7 +50,7 @@ class PresensiScheduleService
             return $pengaturan ?? PengaturanJam::where('tipe', 'guru')->where('hari', $hari)->first();
         }
 
-        $departemenId = $user->departemen_id ?? null;
+        $departemenId = self::departemenPresensi($user, $presensi);
         $pengaturan = null;
 
         if ($departemenId) {

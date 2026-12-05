@@ -48,8 +48,8 @@ class PresensiController extends Controller
             'hariIni' => $hariIni,
             'presensiHariIni' => $presensiHariIni,
             'durasiMenit' => $durasiMenit,
-            'jadwal' => $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni->copy()->locale('id')->dayName),
-            'tanggalLibur' => HariLibur::getHolidayMapInRange($awal, $hariIni),
+            'jadwal' => $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni->copy()->locale('id')->dayName, $presensiHariIni),
+            'tanggalLibur' => HariLibur::getHolidayMapInRange($awal, $hariIni, $guru->departemen_id),
             'riwayat' => $riwayat,
         ]);
     }
@@ -77,8 +77,9 @@ class PresensiController extends Controller
         $now = Carbon::now();
         $jam_sekarang = $now->format('H:i:s');
 
-        // Cek hari libur
-        if ($hariLibur = $this->scheduleService->cekHariLibur($today)) {
+        $presensi = $this->presensiHariIni($guru, $today);
+        $departemenId = PresensiScheduleService::departemenPresensi($guru, $presensi);
+        if (!$presensi?->jam_masuk && ($hariLibur = $this->scheduleService->cekHariLibur($today, $departemenId))) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hari ini adalah hari libur: ' . $hariLibur->keterangan,
@@ -88,7 +89,8 @@ class PresensiController extends Controller
         // Cek Geofencing GPS Radius (Tolak jika di luar radius)
         $geoCheck = $this->gpsService->validateRadius(
             $request->filled('latitude') ? (float) $request->latitude : null,
-            $request->filled('longitude') ? (float) $request->longitude : null
+            $request->filled('longitude') ? (float) $request->longitude : null,
+            \App\Models\Departemen::find($departemenId)
         );
         if (!$geoCheck['valid']) {
             return response()->json([
@@ -98,7 +100,7 @@ class PresensiController extends Controller
         }
 
         // Ambil pengaturan jam guru
-        $pengaturan = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni);
+        $pengaturan = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni, $presensi);
         if (!$pengaturan) {
             return response()->json([
                 'success' => false,
@@ -113,12 +115,6 @@ class PresensiController extends Controller
                 'message' => 'Belum waktunya absen. Absen dibuka jam ' . substr($pengaturan->jam_mulai, 0, 5),
             ]);
         }
-
-        // Cek presensi hari ini
-        $presensi = Presensi::where('user_type', 'guru')
-            ->where('user_id', $guru->id)
-            ->whereDate('tanggal', $today)
-            ->first();
 
         if ($presensi) {
             // Sudah absen pulang
@@ -194,6 +190,7 @@ class PresensiController extends Controller
             'user_id'   => $guru->id,
             'tanggal'   => $today,
             'jam_masuk' => $jam_sekarang,
+            'departemen_absen_id' => $departemenId,
             'status'    => $status,
         ];
         if (\Illuminate\Support\Facades\Schema::hasColumn('presensi', 'latitude')) {
@@ -245,9 +242,10 @@ class PresensiController extends Controller
             $hariIni = Carbon::now()->locale('id')->dayName;
             $jam     = Carbon::now()->format('H:i:s');
 
-            // Cek hari libur
-            $hariLibur = HariLibur::where('tanggal', $today)->first();
-            if ($hariLibur) {
+            $presensi = $this->presensiHariIni($guru, $today);
+            $departemenId = PresensiScheduleService::departemenPresensi($guru, $presensi);
+            if (($request->tipe === 'masuk' || !$presensi?->jam_masuk)
+                && ($hariLibur = $this->scheduleService->cekHariLibur($today, $departemenId))) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Hari ini adalah hari libur: ' . $hariLibur->keterangan,
@@ -255,7 +253,7 @@ class PresensiController extends Controller
             }
 
             // Cek Geofencing GPS Radius (Tolak jika di luar radius)
-            $geoCheck = $this->validateGeofence($request);
+            $geoCheck = $this->validateGeofence($request, $departemenId);
             if (!$geoCheck['valid']) {
                 return response()->json([
                     'success' => false,
@@ -272,19 +270,13 @@ class PresensiController extends Controller
             }
 
             // Cek pengaturan jam (dengan fallback jika hari belum diatur)
-            $pengaturan = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni);
+            $pengaturan = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni, $presensi);
             if (!$pengaturan) {
                 return response()->json([
                     'success' => false,
                     'message' => "Jadwal absensi untuk guru belum diatur oleh admin.",
                 ]);
             }
-
-            // Cek presensi hari ini
-            $presensi = Presensi::where('user_type', 'guru')
-                ->where('user_id', $guru->id)
-                ->whereDate('tanggal', $today)
-                ->first();
 
             if ($request->tipe === 'masuk') {
                 // Cek apakah ada presensi hari sebelumnya di mana guru absen masuk tapi TIDAK absen pulang dan belum di-unlock
@@ -325,6 +317,7 @@ class PresensiController extends Controller
 
                 $dataPayload = [
                     'jam_masuk' => $jam,
+                    'departemen_absen_id' => $departemenId,
                     'status'    => $status,
                 ];
                 if (\Illuminate\Support\Facades\Schema::hasColumn('presensi', 'latitude')) {
@@ -414,14 +407,16 @@ class PresensiController extends Controller
         }
     }
 
-    /**
-     * Validasi radius GPS geofencing
-     * Return array: ['valid' => bool, 'distance' => float|null, 'error' => string|null]
-     */
-    protected function validateGeofence(Request $request): array
+    private function presensiHariIni(Guru $guru, string $tanggal): ?Presensi
+    {
+        return Presensi::where('user_type', 'guru')->where('user_id', $guru->id)
+            ->whereDate('tanggal', $tanggal)->first();
+    }
+
+    protected function validateGeofence(Request $request, ?string $departemenId): array
     {
         $guru = Auth::guard('guru')->user();
-        $departemen = $guru?->departemen
+        $departemen = \App\Models\Departemen::find($departemenId)
             ?? $guru?->jadwalPelajaran()->with('kelas.departemen')->first()?->kelas?->departemen;
 
         if ($departemen && $departemen->hasCustomLocation()) {

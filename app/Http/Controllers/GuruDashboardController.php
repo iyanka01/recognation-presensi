@@ -5,14 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\JadwalPelajaran;
 use App\Models\PengaturanLembaga;
 use App\Models\Presensi;
-use App\Models\PresensiMapel;
+use App\Services\AbsensiMapel\AbsensiMapelService;
 use App\Services\Presensi\PresensiScheduleService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class GuruDashboardController extends Controller
 {
-    public function __construct(private PresensiScheduleService $scheduleService) {}
+    public function __construct(
+        private PresensiScheduleService $scheduleService,
+        private AbsensiMapelService $absensiMapel,
+    ) {}
 
     public function index()
     {
@@ -20,37 +23,13 @@ class GuruDashboardController extends Controller
         $today = Carbon::today()->toDateString();
         $hariIni = Carbon::now()->locale('id')->dayName;
 
-        // Jadwal mengajar hari ini (sesuai hari saat ini)
-        $jadwalHariIni = JadwalPelajaran::with(['kelas', 'mataPelajaran'])
-            ->where('guru_id', $guru->id)
-            ->where('hari', $hariIni)
-            ->orderBy('jam_mulai')
-            ->get();
+        $jadwalHariIni = $this->absensiMapel->getJadwalMengajarList($guru, $today)['jadwals'];
 
         // Presensi guru hari ini (masuk/pulang)
         $presensiHariIni = Presensi::where('user_type', 'guru')
             ->where('user_id', $guru->id)
             ->whereDate('tanggal', $today)
             ->first();
-
-        $sudahAbsenMasuk = ($presensiHariIni && !empty($presensiHariIni->jam_masuk));
-
-        $now = Carbon::now();
-        $tanggalObj = Carbon::today();
-        foreach ($jadwalHariIni as $j) {
-            $j->total_terisi = PresensiMapel::where('jadwal_id', $j->id)->whereDate('tanggal', $today)->count();
-            $j->total_siswa  = $j->kelas ? $j->kelas->siswa()->count() : 0;
-
-            // Cek apakah pas di rentang jam pelajaran hari ini
-            $start = $tanggalObj->copy()->setTimeFromTimeString($j->jam_mulai);
-            $end   = $tanggalObj->copy()->setTimeFromTimeString($j->jam_selesai);
-            
-            // Guru HANYA bisa absen mapel jika sudah melakukan absen masuk hari ini
-            $j->can_absen = $sudahAbsenMasuk && $now->between($start, $end);
-            $j->belum_absen_masuk = !$sudahAbsenMasuk;
-            $j->is_past   = $now->gt($end);
-            $j->is_future = $now->lt($start);
-        }
 
         // Statistik ringkas
         $stat = [
@@ -71,7 +50,8 @@ class GuruDashboardController extends Controller
             ->first();
 
         // Pengaturan jam sekolah guru hari ini (dengan fallback jika hari belum diatur)
-        $pengaturanJam = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni);
+        $pengaturanJam = $this->scheduleService->getPengaturanJam($guru, 'guru', $hariIni, $presensiHariIni);
+        $liburHariIni = $this->scheduleService->cekHariLibur($today, PresensiScheduleService::departemenPresensi($guru, $presensiHariIni));
 
         // Pengumuman aktif terbaru untuk guru
         $pengumumanTerbaru = \App\Models\Pengumuman::where('is_aktif', true)
@@ -96,6 +76,7 @@ class GuruDashboardController extends Controller
             'presensiHariIni'       => $presensiHariIni,
             'lockedPresensi'        => $lockedPresensi,
             'pengaturanJam'         => $pengaturanJam,
+            'liburHariIni'          => $liburHariIni,
             'pengumumanTerbaru'     => $pengumumanTerbaru,
             'kegiatanSiswaHariIni'  => $kegiatanSiswaHariIni,
         ]);

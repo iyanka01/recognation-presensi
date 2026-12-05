@@ -23,14 +23,32 @@
                         @endif
                     </div>
                     <p class="mt-1 break-words text-sm text-slate-600">{{ $libur->keterangan }}</p>
+                    <p class="mt-1 text-xs text-slate-600">
+                        {{ $libur->departemen?->nama_departemen ?? 'Semua Departemen' }}
+                        @if(!$departemenId && $libur->perlu_ditinjau) · Perlu ditinjau @endif
+                    </p>
+                    @if(!$departemenId && $libur->perlu_ditinjau)
+                        <form action="{{ route('hari-libur.review', $libur->id) }}" method="POST" class="mt-2 flex flex-wrap gap-2">
+                            @csrf @method('PATCH')
+                            <select name="departemen_id" aria-label="Cakupan {{ $libur->keterangan }}" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                                <option value="">Semua Departemen</option>
+                                @foreach($departemens as $departemen)
+                                    <option value="{{ $departemen->id }}">{{ $departemen->nama_departemen }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="rounded-lg border border-blue-200 px-2 py-1 text-xs font-semibold text-blue-900">Simpan cakupan</button>
+                        </form>
+                    @endif
                 </div>
-                <form action="{{ route('hari-libur.destroy', $libur->id) }}" method="POST" onsubmit="return confirm('Hapus hari libur ini dari kalender bersama?')">
+                @if(!$departemenId || $libur->departemen_id === $departemenId)
+                <form action="{{ route('hari-libur.destroy', $libur->id) }}" method="POST" onsubmit="return confirm('Hapus hari libur ini?')">
                     @csrf @method('DELETE')
                     <button type="submit" title="Hapus" aria-label="Hapus {{ $libur->keterangan }}"
                         class="grid h-10 w-10 place-items-center rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50">
                         <i class="ti ti-trash" aria-hidden="true"></i>
                     </button>
                 </form>
+                @endif
             </li>
         @empty
             <li class="px-5 py-8 text-center text-sm text-slate-600">{{ $rutin ? 'Belum ada libur mingguan.' : 'Belum ada libur tanggal tertentu.' }}</li>

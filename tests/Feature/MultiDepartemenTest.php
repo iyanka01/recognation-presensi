@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminUser;
 use App\Models\Departemen;
 use App\Models\Guru;
+use App\Models\HariLibur;
 use App\Models\JadwalPelajaran;
 use App\Models\JurnalMengajar;
 use App\Models\Kelas;
@@ -50,6 +51,42 @@ class MultiDepartemenTest extends TestCase
             'role'          => 'departemen',
             'departemen_id' => $this->depA->id,
         ]);
+    }
+
+    public function test_hari_libur_departemen_terpisah_di_menu_jam_dan_laporan(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-06 10:00'));
+        $depB = Departemen::create(['kode_departemen' => 'SMA', 'nama_departemen' => 'SMA Cabang B', 'tingkatan' => 'SMA']);
+        $tanggal = '2026-12-06';
+
+        $this->actingAs($this->adminDepA, 'web')->post(route('hari-libur.store'), [
+            'tipe' => 'hari', 'hari' => 'Minggu', 'keterangan' => 'Libur SMP', 'departemen_id' => $depB->id,
+        ])->assertSessionHasNoErrors();
+        $libur = HariLibur::where('keterangan', 'Libur SMP')->firstOrFail();
+        $this->assertSame($this->depA->id, $libur->departemen_id);
+        $this->assertNull(HariLibur::isHoliday($tanggal, $depB->id));
+        $this->get(route('jam-absensi.index', ['pekan' => $tanggal]))
+            ->assertOk()->assertViewHas('kalenderJadwal', fn ($jadwal) => $jadwal['Minggu']['libur']);
+
+        $global = HariLibur::create(['tipe' => 'tanggal', 'tanggal' => '2026-12-05', 'keterangan' => 'Libur Lama', 'perlu_ditinjau' => true]);
+        $this->delete(route('hari-libur.destroy', $global))->assertNotFound();
+        $this->patch(route('hari-libur.review', $global), ['departemen_id' => $depB->id])->assertForbidden();
+        $this->actingAs($this->pusat, 'web')->patch(route('hari-libur.review', $global), ['departemen_id' => $depB->id])
+            ->assertSessionHasNoErrors();
+        $this->assertNull(HariLibur::isHoliday('2026-12-05', $this->depA->id));
+
+        foreach ([$this->depA, $depB] as $unit) {
+            $kelas = Kelas::create(['tingkat' => '8', 'nama_rombel' => '8A', 'departemen_id' => $unit->id]);
+            Siswa::create(['nis' => $unit->kode_departemen, 'nama_lengkap' => $unit->kode_departemen,
+                'kelas_id' => $kelas->id, 'agama' => 'Islam', 'tempat_lahir' => 'Bandung', 'tanggal_lahir' => '2013-01-01']);
+        }
+        $laporan = app(\App\Services\Laporan\LaporanService::class)
+            ->getRekapLaporan(['tipe' => 'siswa', 'dari' => $tanggal, 'sampai' => $tanggal]);
+        $rows = collect($laporan['laporan'])->keyBy('user.nis');
+        $this->assertSame('Libur', $rows['SMP']['daily'][$tanggal]['status']);
+        $this->assertSame(0, $rows['SMP']['alpa']);
+        $this->assertSame('Alpa', $rows['SMA']['daily'][$tanggal]['status']);
+        $this->assertSame(1, $rows['SMA']['alpa']);
     }
 
     public function test_admin_departemen_can_remove_own_schedule_and_return_to_central_schedule(): void

@@ -1,4 +1,9 @@
 <div id="presensi-beranda" class="guru-beranda-aksi" aria-label="Absen masuk dan pulang">
+    @if(($liburHariIni ?? null) && !$presensiHariIni?->jam_masuk)
+        <p class="w-full rounded-xl bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-900">
+            Libur · {{ $liburHariIni->keterangan }}
+        </p>
+    @else
 
     {{-- Tombol / Status Absen Masuk --}}
     @if($presensiHariIni && $presensiHariIni->jam_masuk)
@@ -41,4 +46,5 @@
         </button>
     @endif
 
+    @endif
 </div>

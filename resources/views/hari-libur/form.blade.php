@@ -7,6 +7,16 @@
     @endif
     <form action="{{ route('hari-libur.store') }}" method="POST" x-data="{ tipe: @js(old('tipe') === 'hari' ? 'hari' : 'tanggal') }" class="mt-4 space-y-4">
         @csrf
+        @unless($departemenId)
+            <label class="grid gap-1.5 text-sm font-semibold text-slate-800">Berlaku untuk
+                <select name="departemen_id" class="min-h-11 rounded-xl border border-slate-300 px-3 text-sm">
+                    <option value="">Semua Departemen</option>
+                    @foreach($departemens as $departemen)
+                        <option value="{{ $departemen->id }}" @selected(old('departemen_id') === $departemen->id)>{{ $departemen->nama_departemen }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @endunless
         <div class="grid gap-3 sm:grid-cols-2">
             <label class="grid gap-1.5 text-sm font-semibold text-slate-800">Jenis libur
                 <select name="tipe" x-model="tipe" class="min-h-11 rounded-xl border border-slate-300 px-3 text-sm">

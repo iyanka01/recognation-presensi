@@ -314,6 +314,12 @@ class PresensiMapelTest extends TestCase
 
         $kelas = $this->buatKelasDenganSiswa();
         $jadwal = $this->buatJadwal($guru);
+        $unitKelas = \App\Models\Departemen::create(['kode_departemen' => 'SMA', 'nama_departemen' => 'SMA', 'tingkatan' => 'SMA']);
+        $unitLain = \App\Models\Departemen::create(['kode_departemen' => 'SMP', 'nama_departemen' => 'SMP', 'tingkatan' => 'SMP']);
+        $kelas->update(['departemen_id' => $unitKelas->id]);
+        $libur = \App\Models\HariLibur::create([
+            'tipe' => 'hari', 'hari' => 'Senin', 'keterangan' => 'Libur Unit', 'departemen_id' => $unitLain->id,
+        ]);
 
         // Halaman daftar jadwal tampil
         $this->get('/absensi-mapel')->assertOk()->assertSee('Absensi Mata Pelajaran');
@@ -353,6 +359,10 @@ class PresensiMapelTest extends TestCase
             'materi' => 'Persamaan Kuadrat',
             'materi_selanjutnya' => 'Fungsi Kuadrat',
         ]);
+
+        $libur->update(['departemen_id' => $unitKelas->id]);
+        $this->get("/absensi-mapel/{$jadwal->id}")->assertRedirect()
+            ->assertSessionHas('error', 'Kelas libur: Libur Unit');
     }
 
     public function test_input_absen_ditolak_tanpa_data_pembelajaran(): void
