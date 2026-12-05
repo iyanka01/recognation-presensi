@@ -175,6 +175,13 @@ class PresensiController extends Controller
         Carbon $now,
         string $jamSekarang
     ) {
+        if (!$presensi->jam_masuk) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Presensi ditolak. Jam masuk belum tercatat.',
+            ]);
+        }
+
         if ($presensi->jam_pulang) {
             return response()->json([
                 'success' => false,
@@ -197,8 +204,11 @@ class PresensiController extends Controller
             ]);
         }
 
-        $presensi->jam_pulang = $jamSekarang;
-        $presensi->save();
+        $tersimpan = Presensi::whereKey($presensi->id)->whereNotNull('jam_masuk')->whereNull('jam_pulang')
+            ->update(['jam_pulang' => $jamSekarang]);
+        if (!$tersimpan) {
+            return response()->json(['success' => false, 'message' => 'Absen pulang tidak dapat dicatat. Muat ulang status presensi.']);
+        }
 
         $this->notificationService->sendPulangNotification($user, $userType, $jamSekarang, $presensi->status);
 

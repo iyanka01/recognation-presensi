@@ -117,6 +117,13 @@ class PresensiController extends Controller
         }
 
         if ($presensi) {
+            if (!$presensi->jam_masuk) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Catatan hari ini belum memiliki jam masuk. Hubungi administrator untuk memeriksa status presensi.',
+                ]);
+            }
+
             // Sudah absen pulang
             if ($presensi->jam_pulang) {
                 return response()->json([
@@ -144,7 +151,11 @@ class PresensiController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('presensi', 'distance_meter')) {
                 $presensi->distance_meter = $geoCheck['distance'];
             }
-            $presensi->save();
+            $tersimpan = Presensi::whereKey($presensi->id)->whereNotNull('jam_masuk')->whereNull('jam_pulang')
+                ->update($presensi->getDirty());
+            if (!$tersimpan) {
+                return response()->json(['success' => false, 'message' => 'Absen pulang tidak dapat dicatat. Muat ulang status presensi.']);
+            }
 
             // Kirim notifikasi Telegram ke Guru
             $telegramSent = $this->sendTelegramNotification($guru, 'pulang', $jam_sekarang, $presensi->status, 'Face Recognition (Wajah)');
@@ -351,7 +362,7 @@ class PresensiController extends Controller
             }
 
             // Tipe pulang
-            if (!$presensi) {
+            if (!$presensi?->jam_masuk) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda belum absen masuk hari ini.',
@@ -384,7 +395,8 @@ class PresensiController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('presensi', 'distance_meter')) {
                 $presensi->distance_meter = $geoCheck['distance'];
             }
-            $tersimpan = Presensi::whereKey($presensi->id)->whereNull('jam_pulang')->update($presensi->getDirty());
+            $tersimpan = Presensi::whereKey($presensi->id)->whereNotNull('jam_masuk')->whereNull('jam_pulang')
+                ->update($presensi->getDirty());
             if (!$tersimpan) {
                 return response()->json(['success' => false, 'message' => 'Anda sudah absen pulang hari ini.']);
             }

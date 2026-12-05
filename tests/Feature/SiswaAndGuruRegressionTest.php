@@ -436,6 +436,21 @@ class SiswaAndGuruRegressionTest extends TestCase
             ->assertViewHas('rekap', fn ($rekap) => $rekap['dispensasi'] === 1 && $rekap['dinas_luar'] === 1);
     }
 
+    public function test_catatan_izin_guru_tanpa_jam_masuk_tidak_bisa_absen_pulang(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-06 14:05'));
+        PengaturanJam::create(['tipe' => 'guru', 'hari' => 'Minggu', 'jam_mulai' => '06:00', 'jam_terlambat' => '08:00', 'jam_pulang' => '14:00']);
+        $catatan = Presensi::create(['user_type' => 'guru', 'user_id' => $this->guru->id,
+            'tanggal' => '2026-12-06', 'status' => 'Izin', 'status_approval' => 'approved']);
+        $gps = ['latitude' => -6.2, 'longitude' => 106.816666];
+
+        $this->actingAs($this->guru, 'guru')->postJson('/absen-manual', $gps + ['tipe' => 'pulang'])
+            ->assertOk()->assertJson(['success' => false])->assertSee('belum absen masuk');
+        $this->postJson(route('guru.face-process'), $gps + ['guru_id' => $this->guru->id])
+            ->assertOk()->assertJson(['success' => false])->assertSee('belum memiliki jam masuk');
+        $this->assertNull($catatan->fresh()->jam_pulang);
+    }
+
     public function test_libur_departemen_memblokir_masuk_dan_tetap_mengizinkan_pulang(): void
     {
         $this->travelTo(Carbon::parse('2026-12-06 07:00'));

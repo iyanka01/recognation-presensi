@@ -6,6 +6,7 @@ use App\Http\Requests\HariLibur\StoreHariLiburRequest;
 use App\Models\HariLibur;
 use App\Models\Departemen;
 use App\Services\Security\DepartemenScopeService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 
 class HariLiburController extends Controller
@@ -23,7 +24,13 @@ class HariLiburController extends Controller
 
     public function store(StoreHariLiburRequest $request)
     {
-        HariLibur::create($request->validated());
+        try {
+            HariLibur::create($request->validated());
+        } catch (UniqueConstraintViolationException) {
+            return back()->withInput()->withErrors([
+                $request->input('tipe') === 'hari' ? 'hari' : 'tanggal' => 'Libur ini sudah tersedia untuk cakupan yang dipilih.',
+            ]);
+        }
 
         return redirect()->route('hari-libur.index')->with('success', 'Hari libur berhasil ditambahkan.');
     }
@@ -51,7 +58,12 @@ class HariLiburController extends Controller
             return back()->withErrors(['departemen_id' => 'Libur ini sudah tersedia untuk cakupan yang dipilih.']);
         }
 
-        $libur->update(['departemen_id' => $departemenId, 'perlu_ditinjau' => false]);
+        try {
+            HariLibur::whereKey($libur->id)->where('perlu_ditinjau', true)
+                ->update(['departemen_id' => $departemenId, 'perlu_ditinjau' => false]);
+        } catch (UniqueConstraintViolationException) {
+            return back()->withErrors(['departemen_id' => 'Libur ini sudah tersedia untuk cakupan yang dipilih.']);
+        }
 
         return back()->with('success', 'Cakupan hari libur diperbarui.');
     }

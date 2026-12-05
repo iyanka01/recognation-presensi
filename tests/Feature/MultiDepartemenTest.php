@@ -53,6 +53,18 @@ class MultiDepartemenTest extends TestCase
         ]);
     }
 
+    public function test_database_mencegah_duplikat_libur_global(): void
+    {
+        foreach ([['tipe' => 'tanggal', 'tanggal' => '2026-12-06'], ['tipe' => 'hari', 'hari' => 'Minggu']] as $libur) {
+            HariLibur::create($libur + ['keterangan' => 'Global']);
+            $this->assertSame(0, HariLibur::query()->insertOrIgnore(
+                $libur + ['id' => (string) \Illuminate\Support\Str::uuid(), 'keterangan' => 'Global duplikat']
+            ));
+            HariLibur::create($libur + ['keterangan' => 'Khusus SMP', 'departemen_id' => $this->depA->id]);
+        }
+        $this->assertDatabaseCount('hari_liburs', 4);
+    }
+
     public function test_hari_libur_departemen_terpisah_di_menu_jam_dan_laporan(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-12-06 10:00'));
