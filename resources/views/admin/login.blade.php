@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk Admin - {{ isset($globalLembaga) && $globalLembaga->nama_lembaga ? $globalLembaga->nama_lembaga : 'Mayantara Presensi' }}</title>
+    <title>Masuk Akademik · {{ isset($globalLembaga) && $globalLembaga->nama_lembaga ? $globalLembaga->nama_lembaga : 'Mayantara Presensi' }}</title>
     @php
         $appFavicon = (isset($globalLembaga) && $globalLembaga->logo) ? Storage::url($globalLembaga->logo) : asset('favicon.ico');
     @endphp
@@ -99,7 +99,7 @@
             <div class="relative z-10">
                 <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs font-bold mb-4">
                     <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                    <span>Panel Kendali Administrator</span>
+                    <span>Panel Akademik</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
                     Kelola data presensi & operasional <span class="text-emerald-600">sekolah secara terpusat!</span>
@@ -182,7 +182,7 @@
                                 {{ $activeLembaga && $activeLembaga->nama_yayasan ? $activeLembaga->nama_yayasan : ($activeLembaga && $activeLembaga->nama_lembaga ? $activeLembaga->nama_lembaga : 'Panel Administrator') }}
                             </span>
                             <span class="text-[10px] uppercase font-bold text-emerald-600 tracking-wider block">
-                                Administrator Portal
+                                Admin Sekolah dan Yayasan
                             </span>
                         </div>
                     </div>
@@ -195,8 +195,8 @@
 
                 <!-- Greetings Title -->
                 <div class="mb-7">
-                    <h2 class="text-2xl font-black text-slate-900 tracking-tight">Hai, selamat datang kembali</h2>
-                    <p class="text-xs text-slate-500 mt-1">Silakan masukkan username dan kata sandi administrator Anda.</p>
+                    <h2 class="text-2xl font-black text-slate-900 tracking-tight">Masuk Akademik</h2>
+                    <p class="text-xs text-slate-500 mt-1">Masuk dengan akun admin sekolah atau yayasan.</p>
                 </div>
 
                 <!-- Alert Feedback -->
@@ -278,6 +278,7 @@
                         </label>
                     </div>
                 </form>
+                <a href="{{ route('admin.index') }}" class="mt-5 inline-flex text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Pilihan Panel</a>
             </div>
 
             <!-- Footer Policy / Note -->

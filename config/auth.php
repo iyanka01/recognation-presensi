@@ -38,6 +38,10 @@ return [
     */
 
     'guards' => [
+        'bendahara' => [
+            'driver' => 'session',
+            'provider' => 'bendahara_accounts',
+        ],
         'ponpes' => [
             'driver' => 'session',
             'provider' => 'ponpes_admins',
@@ -74,6 +78,10 @@ return [
     */
 
     'providers' => [
+        'bendahara_accounts' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\BendaharaAccount::class,
+        ],
         'ponpes_admins' => [
             'driver' => 'eloquent',
             'model' => App\Models\Ponpes\Admin::class,

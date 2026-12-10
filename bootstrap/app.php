@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/admin.php'));
             Route::middleware('web')->group(base_path('routes/siswa.php'));
             Route::middleware('web')->group(base_path('routes/ponpes.php'));
+            Route::middleware('web')->group(base_path('routes/bendahara.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -36,10 +37,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['password_sekarang']);
         // Jika terjadi error 419 (Page Expired / Token Mismatch), otomatis arahkan kembali ke login dengan pesan ramah
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, $request) {
             if ($e->getStatusCode() === 419) {
-                $login = $request->is('ponpes', 'ponpes/*') ? '/ponpes/login' : '/login';
+                $login = match (true) {
+                    $request->is('ponpes', 'ponpes/*') => '/ponpes/login',
+                    $request->is('bendahara', 'bendahara/*') => '/bendahara/login',
+                    default => '/login',
+                };
                 return redirect($login)->with('error', 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali.');
             }
         });

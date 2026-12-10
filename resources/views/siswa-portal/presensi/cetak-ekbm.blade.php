@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Kehadiran EKBM {{ strtoupper($siswa->nama_lengkap) }}</title>
+    <title>Laporan Kehadiran EKBM</title>
     <style>
         @page {
             size: A4 portrait;
@@ -139,6 +139,32 @@
         table.data-table.has-attendance-summary {
             margin-bottom: 12px;
         }
+        .identitas-cetak {
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 0 8px;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            color: #000;
+            font-size: 11px;
+            line-height: 1.25;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .identitas-cetak :is(th, td) {
+            padding: 4px 6px;
+            border-bottom: 1px solid #000;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+        .identitas-cetak th { white-space: nowrap; }
+        .identitas-cetak .label-identitas { display: flex; justify-content: space-between; gap: .4em; }
+        .identitas-cetak th:nth-child(3) { border-left: 1px solid #000; }
+        .identitas-cetak tr:first-child td:first-of-type { font-weight: bold; }
+        @media screen and (max-width: 480px) {
+            .identitas-cetak :is(th, td) { padding: 5px 4px; }
+        }
         .attendance-summary {
             page-break-inside: avoid;
             break-inside: avoid;
@@ -238,6 +264,11 @@
     {{-- KOP SURAT STANDAR --}}
     @php
         $departemenSiswa = $siswa->kelas?->departemen;
+        $cetakPortal = !($detailRekap ?? false);
+        $awalCetak = \Carbon\Carbon::parse($dari)->locale('id');
+        $akhirCetak = \Carbon\Carbon::parse($sampai)->locale('id');
+        $semesterAwal = $awalCetak->month >= 7 ? 'Ganjil' : 'Genap';
+        $semesterAkhir = $akhirCetak->month >= 7 ? 'Ganjil' : 'Genap';
     @endphp
     @include('components.kop-surat', [
         'pengaturan' => $lembaga,
@@ -247,59 +278,78 @@
 
     {{-- JUDUL DOKUMEN --}}
     <div class="doc-title">
-        <h3>LAPORAN KEHADIRAN EKBM {{ strtoupper($siswa->nama_lengkap) }}</h3>
+        <h3>{{ $cetakPortal ? 'Laporan Kehadiran per Pelajaran' : 'Laporan Kehadiran EKBM ' . strtoupper($siswa->nama_lengkap) }}</h3>
         <p>{{ \Carbon\Carbon::parse($dari)->format('d-m-Y') }} s.d {{ \Carbon\Carbon::parse($sampai)->format('d-m-Y') }}</p>
     </div>
+
+    @if($cetakPortal)
+        <table class="identitas-cetak" aria-label="Identitas siswa dan periode laporan">
+            <tbody>
+                <tr>
+                    <th id="identitas-nama"><span class="label-identitas">Nama<span aria-hidden="true">:</span></span></th>
+                    <td headers="identitas-nama">{{ $siswa->nama_lengkap }}</td>
+                    <th id="identitas-mapel"><span class="label-identitas">Mapel<span aria-hidden="true">:</span></span></th>
+                    <td headers="identitas-mapel">{{ $mapelDipilih?->nama_mapel ?? 'Semua mata pelajaran' }}</td>
+                </tr>
+                <tr>
+                    <th id="identitas-nis"><span class="label-identitas">NIS<span aria-hidden="true">:</span></span></th>
+                    <td headers="identitas-nis">{{ $siswa->nis ?: '—' }}</td>
+                    <th id="identitas-semester"><span class="label-identitas">Semester<span aria-hidden="true">:</span></span></th>
+                    <td headers="identitas-semester">{{ $awalCetak->year === $akhirCetak->year && $semesterAwal === $semesterAkhir ? $semesterAwal : 'Ganjil dan Genap' }}</td>
+                </tr>
+                <tr>
+                    <th id="identitas-kelas"><span class="label-identitas">Kelas<span aria-hidden="true">:</span></span></th>
+                    <td headers="identitas-kelas">{{ $siswa->kelas?->nama_rombel ?? '—' }}</td>
+                    <th id="identitas-bulan"><span class="label-identitas">Bulan<span aria-hidden="true">:</span></span></th>
+                    <td headers="identitas-bulan">{{ $awalCetak->isoFormat('MMMM Y') }}@if($awalCetak->format('Y-m') !== $akhirCetak->format('Y-m')) – {{ $akhirCetak->isoFormat('MMMM Y') }}@endif</td>
+                </tr>
+            </tbody>
+        </table>
+    @endif
 
     {{-- TABEL PRESENSI EKBM --}}
     <table class="data-table{{ ($detailRekap ?? false) ? ' has-attendance-summary' : '' }}">
         <thead>
             <tr>
                 <th style="width: 35px;">No</th>
-                <th>Nama Siswa</th>
-                <th style="width: 95px;">NISN</th>
-                <th>Pelajaran</th>
-                <th>Pengajar</th>
+                @unless($cetakPortal)
+                    <th>Nama Siswa</th>
+                    <th style="width: 95px;">NISN</th>
+                @endunless
+                <th>Mapel</th>
+                <th>Guru</th>
                 <th style="width: 60px;">Kelas</th>
-                @if($detailRekap ?? false)
-                    <th>Tanggal / Jam</th>
-                @endif
-                <th style="width: 80px;">Keterangan</th>
+                <th>Tanggal / Jam</th>
+                <th style="width: 80px;">Kehadiran</th>
             </tr>
         </thead>
         <tbody>
             @forelse($dataMapel as $idx => $m)
             @php
-                // Format singkatan keterangan: H = Hadir, I = Izin, S = Sakit, A = Alpa
-                $kode = match($m->status) {
-                    'Hadir' => 'H',
-                    'Izin' => 'I',
-                    'Sakit' => 'S',
-                    'Alpa' => 'A',
-                    default => substr($m->status, 0, 1)
-                };
                 $kelasNama = $m->jadwal->kelas->nama_rombel ?? ($siswa->kelas->nama_rombel ?? '-');
                 $guruNama = $m->jadwal->guru->nama_lengkap ?? ($m->jadwal->guru->nama ?? '-');
                 $mapelNama = $m->jadwal->mataPelajaran->nama_mapel ?? '-';
             @endphp
             <tr>
                 <td class="center">{{ $idx + 1 }}</td>
-                <td>{{ $siswa->nama_lengkap }}</td>
-                <td class="center">{{ $siswa->nisn ?? $siswa->nis ?? '-' }}</td>
+                @unless($cetakPortal)
+                    <td>{{ $siswa->nama_lengkap }}</td>
+                    <td class="center">{{ $siswa->nisn ?? $siswa->nis ?? '-' }}</td>
+                @endunless
                 <td>{{ $mapelNama }}</td>
                 <td>{{ $guruNama }}</td>
                 <td class="center">{{ $kelasNama }}</td>
-                @if($detailRekap ?? false)
-                    <td class="center">
-                        {{ \Carbon\Carbon::parse($m->tanggal)->format('d/m/Y') }}<br>
-                        {{ substr($m->jadwal?->jam_mulai ?? '', 0, 5) }} – {{ substr($m->jadwal?->jam_selesai ?? '', 0, 5) }}
-                    </td>
-                @endif
-                <td class="center font-bold">{{ ($detailRekap ?? false) ? $m->status : $kode }}</td>
+                <td class="center">
+                    {{ \Carbon\Carbon::parse($m->tanggal)->format('d/m/Y') }}
+                    @if($m->jadwal?->jam_mulai && $m->jadwal?->jam_selesai)
+                        <br>{{ substr($m->jadwal->jam_mulai, 0, 5) }} – {{ substr($m->jadwal->jam_selesai, 0, 5) }}
+                    @endif
+                </td>
+                <td class="center font-bold">{{ $cetakPortal && $m->status === 'Alpa' ? 'Tanpa keterangan' : $m->status }}</td>
             </tr>
             @empty
             <tr>
-                <td colspan="{{ ($detailRekap ?? false) ? 8 : 7 }}" class="center" style="padding: 20px; color: #666; font-style: italic;">
+                <td colspan="{{ $cetakPortal ? 6 : 8 }}" class="center" style="padding: 20px; color: #666; font-style: italic;">
                     Saat ini, data kehadiran E-KBM pada rentang tanggal ini belum ada!
                 </td>
             </tr>
@@ -314,7 +364,7 @@
         @endphp
         <tfoot>
             <tr style="background-color: #f1f5f9; font-weight: bold;">
-                <td colspan="{{ ($detailRekap ?? false) ? 7 : 6 }}" style="text-align: right; padding: 6px 10px;">TOTAL PERTEMUAN:</td>
+                <td colspan="{{ $cetakPortal ? 5 : 7 }}" style="text-align: right; padding: 6px 10px;">TOTAL PERTEMUAN:</td>
                 <td class="center">{{ $dataMapel->count() }}</td>
             </tr>
         </tfoot>
@@ -366,6 +416,7 @@
     @endif
 
     @include('rekap-mapel.tanda-tangan-siswa', [
+        'tampilkanNamaSiswa' => !$cetakPortal,
         'penandatangan' => ($detailRekap ?? false) ? $siswa->kelas?->waliKelas : $departemenSiswa?->kepalaSekolah,
         'jabatanPenandatangan' => ($detailRekap ?? false) ? 'Mengetahui, Wali Kelas' : 'Mengetahui, Kepala Sekolah',
         'tempatTandaTangan' => ($detailRekap ?? false) ? null : $departemenSiswa?->tempat_tanda_tangan,

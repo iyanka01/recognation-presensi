@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script src="{{ asset('assets/portal/tema.js') }}"></script>
     @php
         $appTitleSiswa = (isset($globalLembaga) && $globalLembaga && $globalLembaga->nama_yayasan)
             ? $globalLembaga->nama_yayasan
@@ -22,6 +23,7 @@
     <link rel="stylesheet" href="{{ asset('assets/siswa/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/portal/shared.css') }}">
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('assets/portal/tema.css') }}">
 </head>
 <body class="portal-bersama siswa-portal">
     @include('siswa-portal.navigasi.header')

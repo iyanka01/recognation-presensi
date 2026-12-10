@@ -10,5 +10,6 @@
             </span>
             <span><strong>Portal Siswa</strong><small>{{ $appTitleSiswa }}</small></span>
         </a>
+        @include('partials.portal-tema')
     </div>
 </header>

@@ -1,0 +1,116 @@
+.portal-header-actions { display: flex; align-items: center; gap: .45rem; flex: none; }
+.portal-tema { cursor: pointer; }
+.portal-tema[hidden], .portal-tema-matahari, .dark .portal-tema-bulan { display: none; }
+.dark .portal-tema-matahari { display: block; }
+.portal-tema:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+html.dark { color-scheme: dark; }
+
+.dark body.portal-bersama:is(.guru-portal, .siswa-portal) {
+    --portal-teks: #e7f3ed;
+    --portal-sekunder: #b3c9bd;
+    --portal-latar: #101d18;
+    --portal-kartu: #192a23;
+    --portal-detail: #243b30;
+    --portal-garis: #365248;
+    --portal-aksen: #a4e8c5;
+    --guru-ink: var(--portal-teks);
+    --guru-muted: var(--portal-sekunder);
+    --guru-line: var(--portal-garis);
+    --guru-surface: var(--portal-kartu);
+    --guru-green: #176648;
+    --guru-green-hover: #1e7857;
+    color: var(--portal-teks);
+    background: var(--portal-latar) !important;
+}
+
+.dark .portal-bersama .guru-portal-header {
+    background: linear-gradient(115deg, #102f25, #164c38);
+}
+
+.dark .portal-bersama :is(
+    .guru-portal-nav, .siswa-nav, .portal-profil, .guru-beranda-profil,
+    .siswa-pengumuman, .siswa-kembali, .guru-kembali, .siswa-presensi-tab,
+    .siswa-presensi-panel, .siswa-presensi-baris, .guru-presensi-riwayat,
+    .guru-presensi-metrik > div, .guru-presensi-status, .guru-presensi-ringkasan,
+    .guru-presensi-ringkasan dl div, .guru-rekap-filter, .guru-rekap-ringkasan,
+    .guru-rekap-tab, .guru-rekap-periode, .guru-rekap-cincin span, .guru-jadwal-hari,
+    .guru-jadwal-sesi, .guru-jadwal-filter, .guru-jadwal-kosong, .absen-mapel-filter,
+    .absen-mapel-card, .absen-mapel-empty, .rekap-mapel-kartu, .rekap-mapel-kosong,
+    .agenda-ponpes-tab, .agenda-ponpes-kalender, .guru-akun-menu > details,
+    .guru-izin-ajukan, .guru-izin-jenis select, .siswa-presensi-cetak
+),
+.dark .portal-bersama :is(.guru-filter-chips, .guru-izin-filter, .agenda-ponpes-nav) a:not([aria-current]),
+.dark .portal-bersama :is(.siswa-pintasan, .guru-beranda-pintasan) a,
+.dark .portal-bersama .guru-presensi-links a:not(:first-child),
+.dark .portal-bersama .guru-action-secondary,
+.dark .portal-bersama .rekap-mapel-actions > a {
+    color: var(--portal-teks);
+    background: var(--portal-kartu);
+    border-color: var(--portal-garis);
+}
+
+.dark .portal-bersama :is(
+    .portal-detail span, .portal-profil-tombol, .guru-pintasan-ikon, .guru-beranda-berita,
+    .siswa-pengumuman article, .siswa-presensi-ringkasan > div, .siswa-presensi-status,
+    .guru-presensi-riwayat li, .guru-presensi-tanda, .guru-presensi-status > p,
+    .guru-rekap-ringkasan dl div, .guru-rekap-periode a, .guru-jadwal-judul span,
+    .guru-jadwal-status, .guru-jadwal-ponpes, .absen-mapel-terisi,
+    .rekap-mapel-persen, .rekap-mapel-status-hadir, .agenda-ponpes-bulan a
+) {
+    color: var(--portal-aksen);
+    background: var(--portal-detail);
+    border-color: var(--portal-garis);
+}
+
+.dark .portal-bersama :is(
+    .siswa-judul-kembali, .siswa-pengumuman h2, .siswa-presensi h2, .siswa-presensi legend,
+    .guru-beranda-jam-kerja strong, .guru-beranda-berita a, .guru-akun-menu summary,
+    .guru-jadwal-sesi h3, .guru-jadwal-waktu, .absen-mapel-card h3, .absen-mapel-waktu,
+    .absen-mapel-actions a:not(.absen-mapel-action), .guru-presensi-rincian summary,
+    .guru-rekap-lompat summary, .agenda-ponpes-bulan
+) { color: var(--portal-aksen); }
+
+.dark .portal-bersama :is(
+    .siswa-pengumuman time, .siswa-pengumuman p, .siswa-presensi-periode,
+    .siswa-presensi-hari, .siswa-presensi-meta, .siswa-presensi-jam dt,
+    .siswa-presensi-tanggal label, .siswa-presensi-ringkasan dd span, .siswa-presensi-kosong,
+    .guru-beranda-jam-kerja, .guru-presensi-heading p, .guru-presensi-metrik dt,
+    .guru-presensi-riwayat time, .guru-presensi-riwayat small,
+    .guru-rekap-persentase p span, .guru-jadwal-sesi p, .guru-jadwal-filter label,
+    .absen-mapel-card p, .absen-mapel-title span, .guru-akun-menu summary small,
+    .guru-izin-jenis label, .agenda-ponpes-hari span
+) { color: var(--portal-sekunder); }
+
+.dark .portal-bersama :is(.siswa-presensi-jam, .siswa-presensi-meta, .absen-mapel-actions) {
+    border-color: var(--portal-garis);
+}
+
+.dark .portal-bersama :is(.siswa-presensi-tab, .guru-jadwal-hari, .guru-rekap-tab, .agenda-ponpes-tab) a:not([aria-current]) {
+    color: var(--portal-teks);
+}
+
+.dark .portal-bersama :is(.guru-portal-tab, .siswa-nav a):is(:hover, [aria-current]),
+.dark .portal-bersama :is(.guru-portal-tab:not(.guru-portal-tab-primary), .siswa-nav a)[aria-current] .guru-portal-tab-icon,
+.dark .portal-bersama :is(.siswa-pintasan, .guru-beranda-pintasan) a:hover,
+.dark .portal-bersama .siswa-presensi-tab a:not([aria-current]):hover,
+.dark .portal-bersama .siswa-presensi-cetak:hover {
+    background: var(--portal-detail);
+    color: var(--portal-aksen);
+}
+
+.dark .portal-bersama :is(.siswa-nav, .siswa-pintasan, .guru-pintasan-ikon) img {
+    filter: brightness(0) saturate(100%) invert(84%) sepia(25%) saturate(430%) hue-rotate(92deg);
+}
+
+.dark .portal-bersama :is(.absen-mapel-status:not(.absen-mapel-terisi), .absen-mapel-notice, .rekap-mapel-status-sakit) {
+    background: #392c18;
+    color: #f7d49a;
+}
+.dark .portal-bersama .rekap-mapel-status-izin { background: #243448; color: #bbd9fb; }
+.dark .portal-bersama :is(.rekap-mapel-status-alpa, .guru-akun-keluar) { background: #43252d; color: #ffc0c9; border-color: #70414d; }
+.dark .portal-bersama .siswa-presensi-tanggal input[type="month"] {
+    background: var(--portal-kartu);
+    color: var(--portal-teks);
+    border-color: var(--portal-garis);
+}

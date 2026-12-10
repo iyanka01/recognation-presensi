@@ -3,15 +3,12 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminAuthController;
 
-// Halaman Khusus Login Admin (Akses via /admin atau /admin/login)
-Route::get('admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
-Route::post('admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:login')->name('admin.login.post');
-Route::get('admin', function () {
-    if (auth()->guard('web')->check()) {
-        return redirect()->route('dashboard');
-    }
-    return redirect()->route('admin.login');
-})->name('admin.index');
+// Alamat masuk Akademik dan kompatibilitas tautan lama.
+Route::get('akademik', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
+Route::redirect('admin/login', '/akademik');
+Route::post('akademik', [AdminAuthController::class, 'login'])->middleware('throttle:login')->name('admin.login.post');
+Route::post('admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:login');
+Route::view('admin', 'admin.pilih-panel')->name('admin.index');
 
 Route::middleware('auth:web')->group(function () {
     Route::post('admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');

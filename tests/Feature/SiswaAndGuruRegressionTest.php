@@ -151,10 +151,51 @@ class SiswaAndGuruRegressionTest extends TestCase
 
     public function test_siswa_can_view_presensi_history_and_print(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-09'));
         $this->actingAs($this->siswa, 'siswa');
 
-        $this->get('/siswa/presensi')->assertOk();
-        $this->get('/siswa/presensi/cetak')->assertOk()->assertDontSeeText('Widodo, S.kom');
+        $this->get('/siswa/presensi')->assertOk()->assertSeeText('Ringkasan Harian');
+        $tanggal = today()->toDateString();
+        $periode = ['tab' => 'mapel', 'dari' => $tanggal, 'sampai' => $tanggal];
+        $this->get(route('siswa.presensi', $periode))->assertOk()
+            ->assertSeeText('Belum ada catatan pada periode ini.');
+
+        $mapel = \App\Models\MataPelajaran::create(['kode_mapel' => 'MAT', 'nama_mapel' => 'Matematika']);
+        $jadwal = \App\Models\JadwalPelajaran::create([
+            'kelas_id' => $this->kelas->id, 'mata_pelajaran_id' => $mapel->id, 'guru_id' => $this->guru->id,
+            'hari' => 'Senin', 'jam_mulai' => '08:00', 'jam_selesai' => '09:00',
+        ]);
+        \App\Models\PresensiMapel::create([
+            'jadwal_id' => $jadwal->id, 'siswa_id' => $this->siswa->id, 'tanggal' => $tanggal, 'status' => 'Hadir',
+        ]);
+        $this->get(route('siswa.presensi', $periode))->assertOk()
+            ->assertSeeText('Ringkasan per Pelajaran')->assertSeeText('1 pertemuan')
+            ->assertSeeText('Matematika')->assertSeeText('08:00–09:00 WIB')
+            ->assertDontSeeText('Belum ada catatan pada periode ini.');
+        $mapelLain = \App\Models\MataPelajaran::create(['kode_mapel' => 'BIO', 'nama_mapel' => 'Biologi']);
+        $jadwalLain = $jadwal->replicate()->fill(['mata_pelajaran_id' => $mapelLain->id, 'jam_mulai' => '09:00', 'jam_selesai' => '10:00']);
+        $jadwalLain->save();
+        foreach ([[$jadwalLain->id, $tanggal], [$jadwal->id, '2026-12-08']] as [$jadwalId, $tanggalAbsen]) {
+            \App\Models\PresensiMapel::create([
+                'jadwal_id' => $jadwalId, 'siswa_id' => $this->siswa->id, 'tanggal' => $tanggalAbsen, 'status' => 'Izin',
+            ]);
+        }
+
+        $this->get(route('siswa.presensi.cetak', $periode))->assertOk()
+            ->assertSeeText('Semua mata pelajaran')->assertSeeText('Biologi')
+            ->assertViewHas('dataMapel', fn ($data) => $data->count() === 2);
+        $cetak = $this->get(route('siswa.presensi.cetak', $periode + ['mapel_id' => $mapel->id]));
+        $cetak->assertOk()->assertSeeText('Ganjil')->assertSeeText('Desember 2026')
+            ->assertSeeText('Matematika')->assertDontSeeText('Biologi')->assertDontSeeText('Widodo, S.kom')
+            ->assertViewHas('dataMapel', fn ($data) => $data->count() === 1);
+        $this->assertSame(1, substr_count($cetak->getContent(), $this->siswa->nama_lengkap));
+        $bulanan = ['tab' => 'mapel', 'bulan' => '2026-12', 'mapel_id' => $mapel->id];
+        $this->get(route('siswa.presensi', $bulanan))->assertOk()
+            ->assertViewHas('dari', '2026-12-01')->assertViewHas('sampai', '2026-12-31')
+            ->assertViewHas('riwayatMapel', fn ($data) => $data->count() === 2
+                && $data->every(fn ($catatan) => $catatan->jadwal->mata_pelajaran_id === $mapel->id));
+        $this->get(route('siswa.presensi.cetak', $bulanan))->assertOk()
+            ->assertViewHas('dataMapel', fn ($data) => $data->count() === 2);
 
         PengaturanLembaga::firstOrFail()->update(['tempat' => 'Kota Pusat']);
         $departemen = Departemen::create([
@@ -170,6 +211,23 @@ class SiswaAndGuruRegressionTest extends TestCase
             ->assertSeeText($this->guru->nama_lengkap)->assertSeeText($this->guru->nip)
             ->assertDontSeeText('Kota Pusat')->assertDontSeeText('Bandar Lampung');
         $this->get('/siswa/kartu-nama')->assertOk()->assertSee('Siti Nurhaliza');
+    }
+
+    public function test_rekap_harian_siswa_membatasi_rincian_tanpa_mengurangi_ringkasan(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10'));
+        $this->actingAs($this->siswa, 'siswa');
+        $periode = ['tab' => 'harian', 'dari' => '2026-12-01', 'sampai' => '2026-12-10'];
+
+        $this->get(route('siswa.presensi', $periode))->assertOk()
+            ->assertSeeText('1–7 dari 10 catatan')->assertSeeText('Lebih lama')->assertSeeText('10 hari')
+            ->assertDontSeeText('Selasa, 1 Desember 2026');
+        $this->get(route('siswa.presensi', $periode + ['page' => 2]))->assertOk()
+            ->assertSeeText('8–10 dari 10 catatan')->assertSeeText('Lebih baru')->assertSeeText('10 hari')
+            ->assertSeeText('Selasa, 1 Desember 2026');
+        $this->get(route('siswa.presensi', ['bulan' => '2026-12']))->assertOk()
+            ->assertViewHas('sampai', '2026-12-31')
+            ->assertSeeText('1–7 dari 10 catatan');
     }
 
     public function test_siswa_can_apply_izin_with_validation(): void

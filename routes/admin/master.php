@@ -11,6 +11,8 @@ use App\Http\Controllers\JadwalController;
 
 // Rute Khusus Admin Pusat
 Route::middleware('pusat')->group(function () {
+    Route::post('manajemen-akun/bendahara', [\App\Http\Controllers\Bendahara\ManajemenController::class, 'store'])->name('manajemen-akun.bendahara.store');
+    Route::put('manajemen-akun/bendahara/{akun}', [\App\Http\Controllers\Bendahara\ManajemenController::class, 'update'])->name('manajemen-akun.bendahara.update');
     // Manajemen Akun Admin (Pusat vs Departemen)
     Route::resource('manajemen-akun', \App\Http\Controllers\ManajemenAkunController::class)
         ->parameters(['manajemen-akun' => 'manajemenAkun'])

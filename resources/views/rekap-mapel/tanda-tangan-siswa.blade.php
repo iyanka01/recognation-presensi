@@ -9,7 +9,7 @@
             <td colspan="2"><div class="sig-space"></div></td>
         </tr>
         <tr>
-            <td><p class="signature-name">{{ $siswa->nama_lengkap }}</p></td>
+            <td><p class="signature-name">{{ ($tampilkanNamaSiswa ?? true) ? $siswa->nama_lengkap : '' }}</p></td>
             <td>
                 <p class="signature-name">{{ $penandatangan?->nama_lengkap }}</p>
                 @if($penandatangan?->nip)

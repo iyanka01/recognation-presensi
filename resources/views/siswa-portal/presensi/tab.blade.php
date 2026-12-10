@@ -1,4 +1,4 @@
-<div class="siswa-presensi-tab" role="group" aria-label="Jenis riwayat presensi">
-    <button type="button" @click="tab = 'harian'" :aria-pressed="tab === 'harian'" aria-controls="rekap-harian">Harian</button>
-    <button type="button" @click="tab = 'mapel'" :aria-pressed="tab === 'mapel'" aria-controls="rekap-ekbm">E-KBM</button>
-</div>
+<nav class="siswa-presensi-tab" aria-label="Jenis rekap kehadiran">
+    <a href="{{ route('siswa.presensi', ['tab' => 'harian'] + $periode) }}" @if($tab === 'harian') aria-current="page" @endif>Harian</a>
+    <a href="{{ route('siswa.presensi', ['tab' => 'mapel'] + $periode) }}" @if($tab === 'mapel') aria-current="page" @endif>Per Pelajaran</a>
+</nav>

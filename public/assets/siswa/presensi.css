@@ -1,11 +1,150 @@
-.siswa-presensi { display: grid; gap: .85rem; }
-.siswa-presensi-tab { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; padding:.3rem; border:1px solid #d2e6d9; border-radius:.8rem; background:white; }
-.siswa-presensi-tab button { min-height:2.55rem; border-radius:.55rem; color:#225542; font-size:.86rem; font-weight:750; cursor:pointer; }
-.siswa-presensi-tab button[aria-pressed=true] { background:#176346; color:white; }
-.siswa-presensi-tanggal { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
-.siswa-presensi-tanggal > div { min-width:0; }
-.siswa-presensi-tanggal label { display:block; margin-bottom:.3rem; color:#36594a; font-size:.74rem; font-weight:700; }
-.siswa-presensi-tanggal input { min-width:0; font-size:1rem; }
-.siswa-presensi-baris { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem .65rem; }
-.siswa-presensi-baris > div:first-child { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
-@media (max-width:340px) { .siswa-presensi-tanggal { grid-template-columns:minmax(0,1fr); } }
+.siswa-presensi {
+    display: grid;
+    gap: 1rem;
+    max-width: 62rem;
+    margin-inline: auto;
+    color: #17382d;
+}
+
+.siswa-presensi-hero {
+    padding: clamp(1.1rem, 4vw, 1.8rem);
+    border-radius: 1.25rem;
+    background: #13543e;
+    color: #fff;
+}
+
+.siswa-presensi-hero h1 {
+    margin: 0;
+    font-size: clamp(1.45rem, 5vw, 2rem);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.siswa-presensi-hero p { margin: .35rem 0 0; color: #e1f1e9; overflow-wrap: anywhere; }
+
+.siswa-presensi-tab {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .3rem;
+    padding: .3rem;
+    border: 1px solid #d2e6d9;
+    border-radius: .9rem;
+    background: #fff;
+}
+
+.siswa-presensi-tab a,
+.siswa-presensi-actions > * {
+    display: grid;
+    min-height: 2.75rem;
+    place-items: center;
+    padding: .55rem .85rem;
+    border-radius: .7rem;
+    color: #1b523c;
+    font-size: .9rem;
+    font-weight: 750;
+    text-align: center;
+}
+
+.siswa-presensi-tab a[aria-current],
+.siswa-presensi-actions button { background: #176346; color: #fff; }
+.siswa-presensi-tab a:not([aria-current]):hover,
+.siswa-presensi-actions a:hover { background: #e8f4ec; }
+.siswa-presensi-actions button:hover { background: #114832; }
+.siswa-presensi :is(a, button, input, select):focus-visible { outline: 2px solid #16704d; outline-offset: 3px; }
+
+.siswa-presensi-panel,
+.siswa-presensi-baris {
+    min-width: 0;
+    padding: clamp(.85rem, 3vw, 1.15rem);
+    border: 1px solid #dce8e0;
+    border-radius: 1rem;
+    background: #fff;
+}
+
+.siswa-presensi h2,
+.siswa-presensi legend { margin: 0; color: #183d2d; font-size: 1rem; font-weight: 800; }
+.siswa-presensi-filter { display: grid; gap: .75rem; }
+.siswa-presensi-filter fieldset { min-width: 0; }
+.siswa-presensi-filter legend { margin-bottom: .55rem; }
+.siswa-presensi-tanggal,
+.siswa-presensi-jam {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+}
+
+.siswa-presensi-tanggal label,
+.siswa-presensi-jam dt { display: block; margin-bottom: .2rem; color: #476358; font-size: .8rem; }
+.siswa-presensi-tanggal :is(input, select) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .5rem;
+    border: 1px solid #cbdcd1;
+    border-radius: .65rem;
+    background: #f8fbf9;
+    color: #17382d;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.siswa-presensi-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.siswa-presensi-bulan-aksi { align-self: end; }
+.siswa-presensi-actions > * { flex: 1 1 9rem; }
+.siswa-presensi-actions a { border: 1px solid #bbd8c6; }
+.siswa-presensi-actions .siswa-presensi-cetak { border: 1px solid #bbd8c6; background: #fff; color: #1b523c; }
+.siswa-presensi-actions .siswa-presensi-cetak:hover { background: #e8f4ec; }
+.siswa-presensi-periode { margin: .2rem 0 0; color: #476358; font-size: .875rem; }
+
+.siswa-presensi-ringkasan {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: .5rem;
+    margin: .85rem 0 0;
+}
+
+.siswa-presensi-ringkasan > div {
+    min-width: 0;
+    padding: .65rem .75rem;
+    border-radius: .75rem;
+    background: #edf6ef;
+    overflow-wrap: anywhere;
+}
+
+.siswa-presensi-ringkasan dt { font-size: .8rem; font-weight: 650; }
+.siswa-presensi-ringkasan dd { margin: .15rem 0 0; font-size: 1.35rem; font-weight: 800; }
+.siswa-presensi-ringkasan dd span { color: #426253; font-size: .78rem; font-weight: 600; }
+.siswa-presensi-kosong { margin: .8rem 0 0; color: #476358; }
+.siswa-presensi-detail, .siswa-presensi-list { display: grid; gap: .55rem; }
+#rekap-harian { scroll-margin-top: 5rem; }
+.siswa-presensi-list { margin: 0; padding: 0; list-style: none; }
+.siswa-presensi-hari { margin: .4rem 0 0; color: #36594a; font-size: .9rem; font-weight: 750; }
+
+.siswa-presensi-baris-judul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .35rem .6rem;
+}
+
+.siswa-presensi-baris-judul :is(h3, h4) { margin: 0; font-size: .95rem; font-weight: 750; overflow-wrap: anywhere; }
+.siswa-presensi-status {
+    padding: .2rem .55rem;
+    border: 1px solid #cce1d3;
+    border-radius: .6rem;
+    background: #edf6ef;
+    color: #235640;
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+.siswa-presensi-jam,
+.siswa-presensi-meta { margin: .65rem 0 0; padding-top: .55rem; border-top: 1px solid #e8f0ea; }
+.siswa-presensi-jam dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.siswa-presensi-meta { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: #476358; font-size: .875rem; }
+
+@media (max-width: 350px) {
+    .siswa-presensi-tanggal { grid-template-columns: 1fr; }
+}

@@ -14,9 +14,12 @@
                 @endif
             </span>
         </a>
+        <div class="portal-header-actions">
+        @include('partials.portal-tema')
         <a class="guru-portal-information" href="{{ route('guru.informasi.index') }}" aria-label="Pengumuman dan informasi"
            @if(request()->routeIs('guru.informasi.*')) aria-current="page" @endif>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
+        </div>
     </div>
 </header>

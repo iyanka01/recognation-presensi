@@ -141,7 +141,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertAuthenticated('web');
 
         // POST request sah memutus sesi
-        $this->post('/logout')->assertRedirect('/admin/login');
+        $this->post('/logout')->assertRedirect('/akademik');
         $this->assertGuest('web');
     }
 }

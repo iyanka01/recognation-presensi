@@ -4,13 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Presensi\FilterPresensiSiswaRequest;
 use App\Models\JadwalPelajaran;
+use App\Models\MataPelajaran;
 use App\Models\PengaturanLembaga;
 use App\Models\Pengumuman;
 use App\Models\Presensi;
 use App\Models\PresensiMapel;
+use App\Models\SppTagihan;
+use App\Models\UangSakuRekening;
 use App\Services\Laporan\LaporanService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
 class SiswaDashboardController extends Controller
@@ -77,9 +83,14 @@ class SiswaDashboardController extends Controller
 
         // Cek apakah siswa belum pernah ganti password (masih default siswa123)
         $needChangePassword = !$siswa->is_password_changed;
+        $tagihanSppBulanIni = SppTagihan::where('siswa_id', $siswa->id)
+            ->whereNull('jenis_iuran_id')
+            ->whereDate('periode', Carbon::today()->startOfMonth()->toDateString())->first();
 
         return view('siswa-portal.beranda.index', [
             'siswa'               => $siswa,
+            'tagihanSppBulanIni'   => $tagihanSppBulanIni,
+            'saldoUangSaku'        => UangSakuRekening::where('siswa_id', $siswa->id)->sum('saldo'),
             'presensiHariIni'     => $presensiHariIni,
             'stat'                => [
                 'hadir'      => $hadir,
@@ -121,17 +132,31 @@ class SiswaDashboardController extends Controller
             $laporan->getHariEfektifDatesByRange(Carbon::parse($dari), Carbon::parse($sampai), $siswa->kelas?->departemen_id)
         )->sortByDesc('tanggal')->values();
 
-        // Riwayat presensi mata pelajaran (E-KBM)
-        $riwayatMapel = PresensiMapel::where('siswa_id', $siswa->id)
-            ->whereBetween('tanggal', [$dari, $sampai])
-            ->with(['jadwal.mataPelajaran', 'jadwal.guru', 'jadwal.kelas'])
+        $perHalaman = 7;
+        $halaman = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($riwayatHarian->count() / $perHalaman)));
+        $rincianHarian = new LengthAwarePaginator(
+            $riwayatHarian->forPage($halaman, $perHalaman),
+            $riwayatHarian->count(),
+            $perHalaman,
+            $halaman,
+            ['path' => route('siswa.presensi'), 'query' => ['tab' => 'harian', 'dari' => $dari, 'sampai' => $sampai]],
+        );
+        $rincianHarian->fragment('rekap-harian');
+
+        $mapelTersedia = $this->mapelTersedia($siswa->id, $siswa->kelas_id);
+        $mapelDipilih = $mapelTersedia->find($request->validated('mapel_id'));
+        abort_if($request->validated('mapel_id') && !$mapelDipilih, 404);
+        $riwayatMapel = $this->queryKehadiranMapel($siswa->id, $dari, $sampai, $mapelDipilih)
             ->orderBy('tanggal', 'desc')
             ->get();
 
         return view('siswa-portal.presensi.index', [
             'siswa'          => $siswa,
             'riwayatHarian'  => $riwayatHarian,
+            'rincianHarian'  => $rincianHarian,
             'riwayatMapel'   => $riwayatMapel,
+            'mapelTersedia'  => $mapelTersedia,
+            'mapelDipilih'   => $mapelDipilih,
             'dari'           => $dari,
             'sampai'         => $sampai,
             'lembaga'        => PengaturanLembaga::first(),
@@ -147,10 +172,10 @@ class SiswaDashboardController extends Controller
 
         [$dari, $sampai] = $request->rentangTanggal();
 
-        // Ambil data kehadiran E-KBM
-        $dataMapel = PresensiMapel::where('siswa_id', $siswa->id)
-            ->whereBetween('tanggal', [$dari, $sampai])
-            ->with(['jadwal.mataPelajaran', 'jadwal.guru', 'jadwal.kelas'])
+        $mapelId = $request->validated('mapel_id');
+        $mapelDipilih = $mapelId ? $this->mapelTersedia($siswa->id, $siswa->kelas_id)->find($mapelId) : null;
+        abort_if($mapelId && !$mapelDipilih, 404);
+        $dataMapel = $this->queryKehadiranMapel($siswa->id, $dari, $sampai, $mapelDipilih)
             ->orderBy('tanggal', 'asc')
             ->get();
 
@@ -159,10 +184,30 @@ class SiswaDashboardController extends Controller
         return view('siswa-portal.presensi.cetak-ekbm', [
             'siswa'     => $siswa,
             'dataMapel' => $dataMapel,
+            'mapelDipilih' => $mapelDipilih,
             'dari'      => $dari,
             'sampai'    => $sampai,
             'lembaga'   => $lembaga,
         ]);
+    }
+
+    private function mapelTersedia(string $siswaId, ?string $kelasId): Collection
+    {
+        return MataPelajaran::whereHas('jadwal', function (Builder $jadwal) use ($siswaId, $kelasId) {
+            $jadwal->whereHas('presensiMapel', fn (Builder $presensi) => $presensi->where('siswa_id', $siswaId));
+            if ($kelasId) {
+                $jadwal->orWhere('kelas_id', $kelasId);
+            }
+        })->orderBy('nama_mapel')->get();
+    }
+
+    private function queryKehadiranMapel(string $siswaId, string $dari, string $sampai, ?MataPelajaran $mapel): Builder
+    {
+        return PresensiMapel::where('siswa_id', $siswaId)
+            ->whereBetween('tanggal', [$dari, $sampai])
+            ->when($mapel, fn (Builder $query) => $query->whereHas('jadwal',
+                fn (Builder $jadwal) => $jadwal->where('mata_pelajaran_id', $mapel->id)))
+            ->with(['jadwal.mataPelajaran', 'jadwal.guru', 'jadwal.kelas']);
     }
 
     /**

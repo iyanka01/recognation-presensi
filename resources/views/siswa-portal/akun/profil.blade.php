@@ -1,4 +1,5 @@
-<x-portal.profil :nama="$siswa->nama_lengkap" :foto="$siswa->foto_siswa">
+<x-portal.profil :nama="$siswa->nama_lengkap" :foto="$siswa->foto_siswa"
+    :instansi="$siswa->kelas?->departemen?->nama_departemen">
     <span>NIS {{ $siswa->nis }}</span>
     @if($siswa->kelas)<span>Kelas {{ $siswa->kelas->nama_rombel }}</span>@endif
     <x-slot:aksi>

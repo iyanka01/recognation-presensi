@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script src="{{ asset('assets/portal/tema.js') }}"></script>
     <title>@yield('title', 'Guru Panel') – Mayantara</title>
     @php
         $appFavicon = !empty($globalLembaga->logo) ? asset('storage/'.$globalLembaga->logo) : asset('favicon.ico');
@@ -32,6 +33,7 @@
     <link rel="stylesheet" href="{{ asset('assets/guru/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/portal/shared.css') }}">
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('assets/portal/tema.css') }}">
 </head>
 <body class="portal-bersama guru-portal text-slate-900 antialiased @yield('body_class') selection:bg-emerald-600 selection:text-white" style="@yield('body_style')">
 

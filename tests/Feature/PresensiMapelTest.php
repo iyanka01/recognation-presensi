@@ -164,7 +164,7 @@ class PresensiMapelTest extends TestCase
         ]);
         $this->assertAuthenticated('web');
 
-        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->post('/admin/logout')->assertRedirect('/akademik');
         $this->assertGuest('web');
     }
 
@@ -538,7 +538,7 @@ class PresensiMapelTest extends TestCase
 
         // Password default bisa dipakai login
         $login = $this->post('/logout'); // pastikan sesi admin terputus dulu
-        $login->assertRedirect('/admin/login');
+        $login->assertRedirect('/akademik');
 
         $this->post('/login', [
             'username' => '999888777',

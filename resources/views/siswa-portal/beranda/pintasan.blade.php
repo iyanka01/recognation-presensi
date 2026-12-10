@@ -1,7 +1,7 @@
 <nav class="siswa-pintasan" aria-label="Pintasan Portal Siswa">
     @foreach([
-        [route('siswa.presensi', ['tab' => 'harian']), 'Rekap Absensi', 'check-square'],
-        [route('siswa.presensi').'#rekap-ekbm', 'Rekap E-KBM', 'book-open'],
+        [route('siswa.presensi'), 'Rekap Kehadiran', 'check-square'],
+        [route('siswa.keuangan.index'), 'Keuangan', 'credit-card'],
         [route('siswa.jadwal'), 'Jadwal Pelajaran', 'calendar'],
         [route('siswa.izin'), 'Perizinan', 'clipboard'],
         [route('siswa.pelanggaran'), 'Pelanggaran', 'alert-circle'],

@@ -103,7 +103,7 @@ class AuthController extends Controller
         if ($cekAdmin && Hash::check($passwordInput, $cekAdmin->password)) {
             \App\Services\Security\SecurityLogService::log('auth.login.failed', 'admin', $cekAdmin->id, $usernameInput, ['guard' => 'web', 'reason' => 'admin_used_guru_form']);
             return back()->withErrors([
-                'username' => 'Akun Administrator tidak dapat login di halaman ini. Silakan login melalui Panel Administrator di /admin/login.',
+                'username' => 'Akun Administrator tidak dapat login di halaman ini. Silakan login melalui halaman Akademik di /akademik.',
             ])->onlyInput('username');
         }
 

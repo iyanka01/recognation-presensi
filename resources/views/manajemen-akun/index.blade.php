@@ -2,6 +2,10 @@
 
 @section('title', 'Manajemen Akun Admin')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/bendahara/manajemen-akun.css') }}">
+@endpush
+
 @section('content')
 <div class="space-y-6" x-data="manajemenAkunApp()">
 
@@ -31,6 +35,8 @@
     @endif
 
     {{-- Tabel Akun --}}
+    @include('manajemen-akun.bendahara')
+
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">

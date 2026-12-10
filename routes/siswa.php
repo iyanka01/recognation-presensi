@@ -6,6 +6,8 @@ use App\Http\Controllers\SiswaDashboardController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\SiswaPasswordController;
 use App\Http\Controllers\SiswaPelanggaranController;
+use App\Http\Controllers\SiswaKeuanganController;
+use App\Http\Controllers\SiswaUangSakuController;
 
 /*
 |--------------------------------------------------------------------------
@@ -61,6 +63,17 @@ Route::middleware('auth:siswa')->prefix('siswa')->name('siswa.')->group(function
 
     // Dashboard Utama
     Route::get('dashboard', [SiswaDashboardController::class, 'index'])->name('dashboard');
+    Route::get('keuangan/uang-saku', [SiswaUangSakuController::class, 'index'])->name('keuangan.uang-saku');
+    Route::post('keuangan/uang-saku', [SiswaUangSakuController::class, 'store'])->middleware('throttle:10,1')->name('keuangan.uang-saku.store');
+    Route::prefix('keuangan')->name('keuangan.')->controller(SiswaKeuanganController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('iuran', 'iuran')->name('iuran');
+        Route::get('iuran/{id}/bayar', 'bayar')->whereNumber('id')->name('bayar');
+        Route::post('iuran/{id}/bayar', 'store')->whereNumber('id')->middleware('throttle:10,1')->name('bayar.store');
+        Route::get('pengajuan/{id}/perbaikan', 'perbaikan')->whereNumber('id')->name('perbaikan');
+        Route::put('pengajuan/{id}/perbaikan', 'update')->whereNumber('id')->middleware('throttle:10,1')->name('perbaikan.update');
+        Route::get('kuitansi/{id}', 'kuitansi')->whereNumber('id')->name('kuitansi');
+    });
 
     // Riwayat Presensi (Harian & Mapel)
     Route::get('presensi', [SiswaDashboardController::class, 'presensi'])->name('presensi');

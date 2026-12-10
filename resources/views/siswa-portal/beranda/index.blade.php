@@ -15,6 +15,18 @@
     </div>
     @endif
     @include('siswa-portal.beranda.identitas')
+    @if($tagihanSppBulanIni)
+        <a href="{{ route('siswa.keuangan.iuran') }}" class="rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-slate-800">
+            <strong>Tagihan SPP Bulan Ini</strong>
+            <span class="mt-1 block text-slate-600">
+                {{ $tagihanSppBulanIni->periode->locale('id')->isoFormat('MMMM Y') }} · Rp{{ number_format($tagihanSppBulanIni->nominal, 0, ',', '.') }}
+                @if($tagihanSppBulanIni->nominal === 0) · Dibebaskan
+                @elseif($tagihanSppBulanIni->spp_pembayaran_id) · Lunas
+                @elseif($tagihanSppBulanIni->spp_pengajuan_id) · Ada pengajuan
+                @endif
+            </span>
+        </a>
+    @endif
     @include('siswa-portal.beranda.pintasan')
     @include('siswa-portal.beranda.pengumuman')
 </div>
